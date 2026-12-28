@@ -7,6 +7,8 @@ Shader "SatinBloom/Illustration" {
    [PerRendererData] _MainTex ("Art",2D)="white"{}
    _Shape("Corners, Aspect, Arch, Edge",Vector)=(0,1,0,1)
    _Paint("Tone",Vector)=(0,0,0,0)
+   _Cast("Aspect, radius, softness, gutter",Vector)=(0,0,0,0)
+   _Scene("Backdrop LOD and window",Vector)=(0,0,0,0)
    _Crop("Texture origin and extent",Vector)=(0,0,1,1)
  }
  SubShader {
@@ -20,10 +22,27 @@ Shader "SatinBloom/Illustration" {
      #include "UnityCG.cginc"
      struct vertex {float4 pos:POSITION; float4 color:COLOR;float2 uv:TEXCOORD0;};
      struct pixel {float4 pos:SV_POSITION; float4 color:COLOR;float2 uv:TEXCOORD0;};
-     sampler2D _MainTex;float4 _Shape,_Paint,_Crop;
+     sampler2D _MainTex;float4 _Shape,_Paint,_Crop,_Cast,_Scene;
      pixel vert(vertex v){pixel o;o.pos=UnityObjectToClipPos(v.pos);o.color=v.color;o.uv=v.uv;return o;}
      fixed4 frag(pixel i):SV_Target{
         float2 uv=i.uv;
+        if(_Cast.z>0){
+           // Isotropic falloff around the control, including its corners.
+           float2 halfRect=float2(_Cast.x,1)*.5;
+           float2 q=abs((uv-.5)*2*(halfRect+_Cast.w))-halfRect+_Cast.y;
+           float sd=length(max(q,0))+min(max(q.x,q.y),0)-_Cast.y;
+           float coverage=1-smoothstep(-1.04*_Cast.z,1.04*_Cast.z,sd);
+           return fixed4(i.color.rgb,i.color.a*coverage);
+        }
+        if(_Scene.x>0)return tex2Dbias(_MainTex,float4(_Crop.xy+uv*_Crop.zw,0,_Scene.x))*i.color;
+        if(_Scene.y>0){
+           float rad=length(uv*2-1);
+           float alpha=1-smoothstep(1-fwidth(rad),1,rad);
+           fixed4 col=tex2D(_MainTex,_Crop.xy+uv*_Crop.zw)*i.color;
+           float edge=smoothstep(.55,1.25,length(uv*2-1-float2(0,.16)));
+           col.rgb=lerp(col.rgb,float3(.071,.220,.263),.235*edge);
+           col.a*=alpha;return col;
+        }
         float2 halfSize=float2(_Shape.y,1)*.5;
         float2 pt=(uv-.5)*2*halfSize;
         float r=_Shape.x;

@@ -112,10 +112,12 @@ public partial class BloomGame {
     Material shellDock;
     Rect Slot(int k){
         int wells=play.capacity+(play.FourSlotRound&&play.capacity<6?1:0);
-        return Box((SkillAvailable?222:195)+(k-(wells-1)*.5f)*48,layout.tray,43.68f,46.3f);
+        float stride=Mathf.Min(56*layout.Unit,(SkillAvailable?280:342)/wells);
+        float side=stride-6;
+        return Box((SkillAvailable?224:195)+(k-(wells-1)*.5f)*stride,layout.tray,side,side*1.22f);
     }
     void ShellBase(){
-        var area=layout.screen;float start=layout.tray-48;
+        var area=layout.screen;float start=layout.tray-45*layout.Unit;
         var body=new Rect(area.x,start,area.width,area.yMax-start);
         if(!shellDock)shellDock=new Material(Resources.Load<Shader>("ShellDock"));
         shellDock.SetVector("_Size",new Vector4(body.width,body.height,0,0));
@@ -211,25 +213,27 @@ public partial class BloomGame {
         var figure=Pic(data.Art(who,style),hero);
         AnimateOriginal(figure,who,style,true);
         if(peeking)return;
-        float left=layout.Left,right=layout.Right,top=layout.Top,dy=layout.headerDelta;
-        float bar=223+dy;
+        float left=layout.Left,right=layout.Right,top=layout.Top,u=layout.Unit;
+        float bar=layout.board.yMin-28*u;
         var full=layout.screen;
         float lower=layout.board.yMin-9;
         Pic("frost",new Rect(full.x,lower,full.width,full.yMax-lower));
-        PearlButton(30,left+36,top+36,49,OpenMap);
-        PearlButton(3,right-36,top+36,49,()=>Overlay("options"));
+        PearlButton(30,left+40*u,top+46*u,48*u,OpenMap);
+        PearlButton(3,right-40*u,top+46*u,48*u,()=>Overlay("options"));
         var s=play.board;
         float bond=1-play.Left/(float)s.faces.Length;
-        float nx=left+72,ix=right-95;
-        SoftControl(Box(nx,bar,110,42),16,Fade(PearlFace,.91f));
-        Txt(data.people[who].name,Box(nx,bar,102,35),21,Ink);
-        SoftControl(Box(ix,bar,149,42),16,Fade(PearlFace,.91f));
-        Txt("IQ",Box(ix-53,bar,35,26),16,Ink);
-        Fill(Box(ix-7,bar,54,8),Col(0xc1d6de),4);
-        if(bond>0)Fill(new Rect(ix-34,bar-4,54*bond,8),PearlAccent,Mathf.Min(4,27*bond));
-        Txt(Mathf.RoundToInt(bond*100)+"%",Box(ix+46,bar,48,25),15,Ink);
+        string name=data.people[who].name;
+        float nameW=Mathf.Clamp(30+name.Length*14.2f,81,150)*u;
+        float nx=left+20*u+nameW/2,ix=right-91.5f*u;
+        SoftControl(Box(nx,bar,nameW,42*u),14*u,PearlGlass);
+        Txt(name,Box(nx,bar,nameW-9*u,39*u),25*u,PearlInk);
+        SoftControl(Box(ix,bar,143*u,40*u),13*u,PearlGlass);
+        Txt("IQ",Box(ix-49*u,bar,31*u,29*u),17*u,PearlInk);
+        Fill(Box(ix-8*u,bar,48*u,8*u),PearlTone,4*u);
+        if(bond>0)Fill(new Rect(ix-32*u,bar-4*u,48*u*bond,8*u),PearlAccent,Mathf.Min(4,24*bond)*u);
+        Txt(Mathf.RoundToInt(bond*100)+"%",Box(ix+41*u,bar,45*u,28*u),17*u,PearlInk);
         if(responseUntil>Time.unscaledTime&&sheet==""){
-            float yy=top+34;
+            float yy=top+46*u;
             float w=Mathf.Min(322,layout.content.width-142);
             SoftControl(Box(195,yy,w,49),20,Col(0x172e4d,.88f));
             Txt(response,Box(195,yy,w-14,47),13,White);
@@ -281,9 +285,7 @@ public partial class BloomGame {
         if(play.capacity>0){
             for(int n=0;n<play.capacity;n++){
                 var well=Grow(Slot(n),.9f);
-                Fill(well,Col(0x0c2839,.50f),10);
-                well.y+=2.2f;
-                Fill(well,Col(0xb9e3ec,.57f),10);
+                Fill(well,Fade(PearlTone,.91f),10*u);
             }
             for(int k=0;k<s.tray.Count;k++){
                 int id=s.tray[k];var r=Slot(k);
@@ -298,17 +300,17 @@ public partial class BloomGame {
 
         if(SkillAvailable)SpellButton();
         for(int i=0;i<3;i++){
-            int id=i;float x=90.2f+i*104.8f;
+            int id=i;float x=layout.X(69.33f+i*110.67f);
             bool enabled=i!=2||play.undo.Count>0;
-            PearlButton(6+i,x,layout.buttons-5,53,()=>Tool(id),enabled);
-            Txt(i==0?L("洗牌","Shuffle"):i==1?L("提示","Hint"):L("撤销","Undo"),Box(x,layout.buttons+33,88,22),13,White);
+            PearlButton(6+i,x,layout.ToolY,54*u,()=>Tool(id),enabled);
+            Txt(i==0?L("洗牌","Shuffle"):i==1?L("提示","Hint"):L("撤销","Undo"),Box(x,layout.ToolY+42.5f*u,96,25*u),14*u,White);
             int bonus=i==0?play.freeShuffles:i==1?play.freeHints:play.freeUndos;
             if(bonus>0){
-                var badge=Box(x-21,layout.buttons-19,27,18);
-                Fill(badge,PearlAction,9,true);
-                Txt(bonus.ToString(),badge,13,Ink);
-            }else if(enabled)AdBadge(x+20,layout.buttons-23);
-            Zone(Box(x,layout.buttons,72,64),()=>Tool(id));
+                var badge=Box(x+20.5f*u,layout.ToolY-18.5f*u,21*u,21*u);
+                Fill(badge,PearlAccent,10.5f*u);
+                Txt(bonus.ToString(),badge,13*u,White);
+            }else if(enabled)AdBadge(x+20*u,layout.ToolY-19*u);
+            Zone(Box(x,layout.ToolY+12*u,78*u,85*u),()=>Tool(id));
         }
         if(sheet!="")DrawSheet();
     }

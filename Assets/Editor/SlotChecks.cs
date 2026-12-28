@@ -34,6 +34,10 @@ public static class SlotChecks {
             Check(f.LessonPitch*.95f>48&&f.LessonTop+61+2.12f*f.LessonPitch<f.Bottom-96);
             Check(f.SpellButton.xMin>f.Left&&f.SpellButton.xMax<78&&f.SpellButton.yMin>f.board.yMax);
             Check(f.NameZone.yMin>f.Top+65&&f.TrayZone.yMax<f.buttons-32&&f.buttons+32<f.Bottom);
+            Check(f.X(17)>f.Left&&f.X(343)<f.Right&&f.Y(23)>f.Top&&f.Y(731)<f.Bottom);
+            Check(f.BarY+37*f.Unit<f.Bottom&&f.Y(595.5f)+23*f.Unit<f.BarY-37*f.Unit);
+            Check(f.ToolY+55*f.Unit<f.Bottom&&f.tray+34*f.Unit<f.ToolY-27*f.Unit);
+            Check(f.X(69.33f)-27*f.Unit>f.Left&&f.X(290.67f)+27*f.Unit<f.Right);
             Check(f.PrivacyPane.yMin>f.Top+92&&f.PrivacyPane.yMax<f.PrivacyActions-24&&f.PrivacyActions+24<f.Bottom);
             Check(f.SettingsPane.yMin>f.Top+92&&f.SettingsPane.yMax<f.SettingsBack-24&&f.VersionLabel+12<f.Bottom);
             Check(332-267*f.RewardScale>f.Top&&721-f.RewardLift+31<f.Bottom);

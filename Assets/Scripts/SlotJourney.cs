@@ -91,84 +91,110 @@ public partial class BloomGame {
         PearlButton(18,321,bottom-51,49,GoShelf);
         if(sheet!="")DrawSheet();
     }
-    Material homeWindow;
+    Material homeWindow,homeMist,homeShadow;
     int FirstArc=>Mathf.Clamp(SelectedLevel-2,chapter*24,chapter*24+19);
     Vector2 ArcPoint(int n){
-        float h=layout.content.height;
-        return new Vector2(195+(n-2)*(layout.content.width-94)/4,layout.Top+h*.686f-(n==2?0:n%2==1?.024f:.065f)*h);
+        float x=n==0?40:n==1?104:n==2?180:n==3?256:320;
+        return new Vector2(layout.X(x),layout.Y(n==2?517:n%2==1?499:471));
     }
     void DrawMap(){
         if(shelfPreview){DrawBookmark();return;}
         if(sheet=="gate"){DrawPortraitCard(false);return;}
         int level=SelectedLevel,who=data.levels[level].fairy;
-        float top=layout.Top,bottom=layout.Bottom,h=layout.content.height;
-        float l=layout.Left,r=layout.Right,w=layout.content.width;
-        Pic("pearlWash"+Theme,layout.screen);
-        // Crop the selected location to a circle, independently of the
-        // full animated figure. Both the crown and feet overhang the frame.
-        float diameter=Mathf.Min(w*.84f,h*.447f),cy=top+h*.366f;
-        var disc=Box(195,cy,diameter,diameter);
-        var shadow=disc;shadow.y+=5;
-        Fill(Grow(shadow,3),Col(0x507596,.06f),diameter/2+3);
-        Fill(shadow,Col(0x507596,.09f),diameter/2);
+        float u=layout.Unit,w=layout.content.width,h=layout.content.height;
+        float pictureScale=Mathf.Min(w/360,h/754);
+        // The same painted location appears in the ellipse and behind the
+        // opaque controls. Blur only the backing layer, never the rig.
+        var area=layout.screen;
+        var window=Box(195,layout.Y(276),296*pictureScale,316*pictureScale);
         string place=SceneCell(who,true,out var cell);
         var atlas=Art(place);
         float ratio=cell.width*atlas.width/(cell.height*atlas.height);
-        float u=cell.width/Mathf.Max(1,ratio),v=cell.height*Mathf.Min(1,ratio);
         if(!homeWindow){
-            homeWindow=new Material(shader);
-            homeWindow.SetVector("_Shape",new Vector4(.5f,1,0,1));
+            homeWindow=new Material(shader);homeMist=new Material(shader);homeShadow=new Material(shader);
+            homeWindow.SetVector("_Scene",new Vector4(0,1,0,0));
         }
-        homeWindow.SetVector("_Crop",new Vector4(cell.center.x-u/2,cell.center.y-v/2,u,v));
-        Pic(place,disc).material=homeWindow;
+        Vector4 Crop(Rect target,float zoom){
+            float aspect=target.width/target.height;
+            float dx=cell.width*Mathf.Min(1,aspect/ratio)/zoom;
+            float dy=cell.height*Mathf.Min(1,ratio/aspect)/zoom;
+            return new Vector4(cell.center.x-dx/2,cell.center.y-dy/2,dx,dy);
+        }
+        Fill(area,Col(Pales[Theme]));
+        homeMist.SetVector("_Crop",Crop(area,1.12f));
+        homeMist.SetVector("_Scene",new Vector4(Mathf.Max(1,Mathf.Log(31*scale,2)),0,0,0));
+        Pic(place,area,Fade(White,.28f)).material=homeMist;
+        Shadow(window,window.width/2,20*u,10*u,Col(0x19577b,.145f));
+        homeWindow.SetVector("_Crop",Crop(window,1));
+        Pic(place,window).material=homeWindow;
         var outfit=data.levels[level].style;
         if(outfit<0||!save.Available(who,outfit))outfit=save.wearing[who];
-        float heroTop=Mathf.Max(76,h*.083f);
-        float height=Mathf.Min(h*.615f-heroTop,w*1.32f);
-        var portrait=Box(195,top+heroTop+height*.5f,w*.8f,height);
-        PrintFigure(data.Art(who,outfit),who,portrait,!save.Has(who));
+        float height=405*pictureScale;
+        float eye=data.poses[data.people[who].Pose(outfit)].points[0];
+        float cx=195+(50-eye)*height*.002f;
+        var portrait=Box(cx,layout.Y(266.5f),.55f*height,height);
+        var key=data.Art(who,outfit);
+        var cast=portrait;cast.y+=9*u;
+        homeShadow.SetVector("_Scene",new Vector4(Mathf.Max(1,Mathf.Log(11*scale,2)),0,0,0));
+        Pic(key,cast,Col(0x31132d,.188f)).material=homeShadow;
+        // The native rig has a 3% projection margin inside its mesh.
+        float rigHeight=height*(save.motion||!save.Has(who)?1.033f:1f);
+        PrintFigure(key,who,Box(cx,portrait.center.y,rigHeight*.55f,rigHeight),!save.Has(who));
         Zone(portrait,()=>Gate(level));
         for(int i=0;i<5;i++){
             int target=FirstArc+i;
             var p=ArcPoint(i);bool selected=target==level,done=target<save.cleared;
-            float size=selected?Mathf.Min(67,h*.086f):48;
+            float size=(selected?65:48)*u;
             var node=Box(p.x,p.y,size,size);
-            if(selected)Fill(Grow(node,5),Fade(White,.54f),size*.5f+5);
-            SoftControl(node,size*.5f,PearlFace);
-            if(done)CompanionIcon(data.levels[target].fairy,p.x,p.y,size-4);
-            else Pearl(target==MapLevel?15:9,Grow(node,target==MapLevel?-8:-12));
-            var tag=Box(p.x,p.y+size*.41f,selected?45:37,selected?27:22);
+            if(selected)Fill(Grow(node,6*u),Fade(White,.533f),size*.5f+6*u);
+            SoftControl(node,size*.5f,selected?PearlFace:PearlGlass);
+            if(!selected&&done)CompanionIcon(data.levels[target].fairy,p.x,p.y,size);
+            else{
+                bool flower=selected&&target<=save.cleared;
+                float d=(flower?50:26)*u;
+                Pearl(flower?15:9,Box(p.x,p.y,d,d));
+            }
+            string number=(target+1).ToString();
+            float badgeH=(selected?28:23)*u;
+            float badgeW=(20+number.Length*(selected?9.8f:7.3f))*u;
+            var tag=Box(p.x,node.yMax+11*u-badgeH/2,badgeW,badgeH);
             Fill(tag,selected?PearlAccent:PearlFace,tag.height/2);
-            Txt((target+1).ToString(),tag,selected?16:13,selected?White:Ink);
+            Txt(number,Grow(tag,1),u*(selected?17:13),selected?White:PearlInk);
             Zone(Box(p.x,p.y+5,Mathf.Max(54,size),size+18),()=>{if(target==level)Gate(target);else Browse(target);});
         }
-        float titleY=top+h*.796f;
-        var stars=Box(253,titleY,100,36);
-        Txt(data.people[who].name,Box(133,titleY,137,47),29,Ink);
-        SoftControl(stars,18,Fade(PearlFace,.96f));
-        Pearl(17,Box(224,titleY,23,23));
-        Txt(save.stars.Skip(chapter*24).Take(24).Sum()+" / 72",Box(266,titleY,63,25),14,Ink);
+        float titleY=layout.Y(595.5f);
+        var name=data.people[who].name;
+        float nameWidth=Mathf.Clamp(name.Length*17.1f,66,188)*u;
+        float first=195-(nameWidth+109*u)*.5f;
+        Txt(name,Box(first+nameWidth/2,titleY,nameWidth+21*u,46*u),30*u,PearlInk);
+        float starX=first+nameWidth+62.5f*u;
+        var stars=Box(starX,titleY,93*u,34*u);
+        SoftControl(stars,17*u,PearlGlass);
+        Pearl(17,Box(starX-27*u,titleY,22*u,22*u));
+        Txt(save.stars.Skip(chapter*24).Take(24).Sum()+" / 72",Box(starX+12*u,titleY,57*u,24*u),14*u,PearlInk);
         Zone(Grow(stars,6),()=>Overlay("progress"));
         float head=layout.MapRow(0);
-        var heading=Box(195,head,194,40);
-        SoftControl(heading,20,PearlFace);
-        Txt(L("第"+(chapter+1)+"章  "+ChapterName(chapter),(chapter+1)+" · "+data.journeys[chapter]),Grow(heading,-4),16,Ink);
+        string caption=L("第"+new[]{"一","二","三","四","五","六","七","八","九","十","十一","十二"}[chapter]+"章　"+ChapterName(chapter),(chapter+1)+" · "+data.journeys[chapter]);
+        var heading=Box(195,head,Mathf.Min(199,save.chinese?40+17*caption.Length:192)*u,38*u);
+        SoftControl(heading,19*u,PearlGlass);
+        Txt(caption,Grow(heading,-3),17*u,PearlInk);
         Zone(Grow(heading,4),()=>Overlay("progress"));
         void Side(bool right,int row,int icon,Action click){
-            var pt=layout.MapButton(right,row).center;PearlButton(icon,pt.x,pt.y,47,click);
+            var pt=layout.MapButton(right,row).center;PearlButton(icon,pt.x,pt.y,48*u,click);
         }
         Side(false,0,0,()=>{if(save.CheckIn()){Commit();Notice(L("已签到","Daily gift collected"));}else Notice(L("今天已签到","Already collected today"));});
         Side(false,1,1,()=>Overlay("chapters"));Side(false,2,2,()=>Overlay("daily"));
         Side(true,0,3,()=>Go("Settings"));Side(true,1,4,()=>Overlay("help"));Side(true,2,5,OpenMap);
-        float bar=bottom-58;
-        SoftControl(Box(195,bar,w-38,75),22,Fade(PearlFace,.79f));
-        if(Partner>=0){CompanionIcon(Partner,69,bar,50);Zone(Box(69,bar,60,60),ShowCompanions);}
-        else PearlButton(15,69,bar,50,ShowCompanions);
-        PearlButton(18,321,bar,50,GoShelf);
-        var action=Box(195,bar,163,55);
-        SoftControl(action,18,PearlAccent);
-        Pearl(level>save.cleared?9:33,Box(146,bar,28,29));
-        Txt(level>save.cleared?L("未解锁","Locked"):L("第 "+(level+1)+" 关","Level "+(level+1)),Box(213,bar,105,32),18,White);
+        float bar=layout.BarY;
+        Fill(Box(195,bar,w-36*u,74*u),PearlGlass,26*u);
+        float ax=layout.Left+53.5f*u;
+        if(Partner>=0){CompanionIcon(Partner,ax,bar,51*u);Zone(Box(ax,bar,60*u,60*u),ShowCompanions);}
+        else PearlButton(15,ax,bar,50*u,ShowCompanions);
+        PearlButton(18,layout.Right-53*u,bar,50*u,GoShelf);
+        var action=Box(195,bar,151*u,54*u);
+        SoftControl(action,17*u,PearlAccent);
+        Pearl(level>save.cleared?9:33,Box(195-38*u,bar,27*u,27*u));
+        Txt(level>save.cleared?L("未解锁","Locked"):L("第 "+(level+1)+" 关","Level "+(level+1)),Box(195+18*u,bar,86*u,32*u),18*u,White);
         Zone(action,()=>Gate(level));
         if(sheet!="")DrawSheet();
     }
@@ -203,12 +229,12 @@ public partial class BloomGame {
         }
     }
     void DrawSupply(){
-        Fill(layout.screen,Col(0x081829,.70f));
+        DimBehind();
         Panel(Box(195,422,343,310));
         Pearl(supply==VideoPlacement.ExtraSlot?35:supply==VideoPlacement.Shuffle?6:supply==VideoPlacement.Hint?7:8,Box(195,323,65,65));
-        Label(SupplyName(supply),387,22);
-        Label(L("完整观看激励视频后，本局可用","Watch a full video for this round"),431,15);
-        if(!CanOffer(supply))Label(save.rewards>=8?L("今日次数已用完","Daily limit reached"):L("视频暂时不可用","Video unavailable"),466,14,Gold);
+        Label(SupplyName(supply),387,22,PearlInk);
+        Label(L("完整观看激励视频后，本局可用","Watch a full video for this round"),431,15,PearlInk);
+        if(!CanOffer(supply))Label(save.rewards>=8?L("今日次数已用完","Daily limit reached"):L("视频暂时不可用","Video unavailable"),466,14,PearlAccent);
         Btn(L("取消","Cancel"),110,520,133,CloseSupply);
         Btn(L("看视频领取","Watch video"),265,520,144,()=>Watch(supply),true);
     }
@@ -256,60 +282,39 @@ public partial class BloomGame {
         videoFlow.Cancel();CancelTouch();dirty=true;
     }
     void WaitingForVideo(){
-        taps.Clear();Fill(layout.screen,Col(0x081829,.72f));
+        taps.Clear();DimBehind();
         Panel(Box(195,422,302,168));
-        Label(L("正在等待视频…","Waiting for video…"),393,17);
+        Label(L("正在等待视频…","Waiting for video…"),393,17,PearlInk);
         Btn(L("取消","Cancel"),195,461,155,CancelVideo);
     }
-    void ProgressCard(bool daily){
-        Label(daily?L("每日首胜","Daily Bloom"):L("闯关进度","Journey"),273,23);
-        if(daily){
-            Label(save.dailyWon>=Profile.Day?L("今日奖励已领取","Collected today"):L("今天首次通关","First clear today"),347,19,Gold);
-            Label(L("角色碎片 +3","Portrait shards +3"),406,17);
-            Label(L("每天刷新，自动到账","Granted automatically each day"),449,14);
-        }else{
-            int c=MapLevel/24;
-            Label(data.journeys[c],336,20,Gold);
-            Label(save.cleared+" / 288",387,22);
-            Label("★  "+save.stars.Skip(c*24).Take(24).Sum()+" / 72",437,18,Gold);
-            int who=data.levels[MapLevel].fairy;
-            Label(data.people[who].name+L("  ·  碎片 ","  ·  Shards ")+save.shards[who],480,15);
-        }
-        Btn(L("继续闯关","Continue"),195,546,196,()=>Gate(MapLevel),true);
+    void ProgressCard(){
+        PearlMenu(17,L("闯关进度","Journey"),360,()=>Overlay(""));
+        int c=MapLevel/24,who=data.levels[MapLevel].fairy;
+        MenuText(L(ChapterName(c),data.journeys[c]),303);
+        MenuText(save.cleared+" / 288",344);
+        MenuText("★  "+save.stars.Skip(c*24).Take(24).Sum()+" / 72",385);
+        MenuText(data.people[who].name+L("  ·  碎片 ","  ·  Shards ")+save.shards[who],426);
+        MenuButton(33,L("继续闯关","Continue"),180,500,()=>Gate(MapLevel),true);
     }
     void DrawSheet(){
         taps.Clear();
         if(sheet=="casting"){DrawSpell();return;}
         if(sheet=="supply"){DrawSupply();return;}
         if(sheet=="companions"||sheet=="refill"){CompanionSheet();return;}
-        Fill(layout.screen,Col(0x081829,.68f));Zone(layout.safe,()=>{if(sheet!="win"&&sheet!="lost")Overlay("");});
-        bool large=sheet=="chapters";
-        Rect box=Box(195,416,354,large?546:390);Panel(box);Zone(box,()=>{});
-        if(sheet!="lost")Btn("×",344,box.y+26,34,()=>{if(sheet=="win")OpenMap();else Overlay("");},false,34);
-        if(sheet=="progress"||sheet=="daily"){ProgressCard(sheet=="daily");return;}
-        if(sheet=="chapters"){
-            Label("Journey",191,22);
-            for(int i=0;i<12;i++){
-                int j=i;
-                Btn(data.journeys[i],115+i%2*160,253+i/2*67,154,()=>{
-                    if(j<=save.cleared/24){CenterMap(j*24);Overlay("");}else Notice("Unlock at Level "+Number(j*24));
-                },chapter==j);
-            }
-            return;
-        }
-        if(sheet=="help"){
-            Label(L("玩法说明","How to play"),279,22);
-            var help=Txt(L("选上方无遮挡、左右至少一侧\n空着的牌。点两张相同的牌，\n或在它们之间滑动，就能消除。\n\n记得留一个空槽。点槽里的牌\n能找到另一张。洗牌只打乱\n桌上剩余的牌。","Tap an uncovered tile with a free side. Two identical tiles vanish. You can also slide between a matching pair.\n\nKeep one slot free. Tap a stored tile to find its match. Shuffle only changes the board."),Box(195,406,283,180),16);
-            if(save.chinese){help.resizeTextForBestFit=false;help.horizontalOverflow=HorizontalWrapMode.Overflow;}
-            Btn(L("重看引导","Tutorial"),110,550,136,()=>BeginGuide());
-            Btn(L("知道了","Got it"),277,550,138,()=>Overlay(""),true);return;
-        }
+        if(sheet=="progress"){ProgressCard();return;}
+        if(sheet=="daily"){DailySheet();return;}
+        if(sheet=="chapters"){ChapterSheet();return;}
+        if(sheet=="help"){HelpSheet();return;}
+        if(sheet!="win"&&sheet!="lost"){PauseSheet();return;}
+        DimBehind();
+        Rect box=Box(195,416,354,390);Panel(box);Zone(box,()=>{});
+        if(sheet=="win")Btn("×",344,box.y+26,34,OpenMap,false,34);
         if(sheet=="win"){
-            Label(play.mode==5?"Daily Bloom":play.mode==0?data.people[Hero].name:"Puzzle cleared",264,22);
+            Label(play.mode==5?"Daily Bloom":play.mode==0?data.people[Hero].name:"Puzzle cleared",264,22,PearlInk);
             Pic("paper"+Hero,Box(195,376,138,176),White,17);
             var art=Pic(data.Art(Hero,Look),Box(195,376,97,176));
             Float(art,2);
-            Label(L("配对完成","All pairs cleared"),485,15);
+            Label(L("配对完成","All pairs cleared"),485,15,PearlInk);
             Btn("Map",109,550,123,OpenMap);
             Btn(L("继续闯关","Continue"),266,550,157,NextPuzzle,true);return;
         }
@@ -336,13 +341,6 @@ public partial class BloomGame {
                 Btn(play.freeUndos>0?L("撤销","Undo"):L("视频 · 撤销","Video · Undo"),116,457,147,()=>Tool(2));
                 Btn(L("重试","Retry"),273,457,143,Replay,!expand&&!rescue);
             }else Btn(L("重试","Retry"),195,expand||rescue?457:398,212,Replay,true);
-        }else{
-            Label(L("暂停","Paused"),277,22);Label(L("第 "+Number(play.level)+" 关","Level "+Number(play.level)),315,15,Gold);
-            Btn(L("继续","Continue"),195,398,212,()=>Overlay(""),true);
-            if(SkillAvailable){
-                Btn(L("重试","Retry"),119,457,130,Replay);
-                Btn(L("同行花灵","Companion"),269,457,147,ShowCompanions);
-            }else Btn(L("重试","Retry"),195,457,212,Replay);
         }
         Btn(L("地图","Map"),118,526,130,OpenMap);
         Btn(save.sound?L("声音 开","Sound on"):L("声音 关","Sound off"),269,526,147,()=>{save.sound=!save.sound;dirty=true;Commit();});

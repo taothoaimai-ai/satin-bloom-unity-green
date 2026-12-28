@@ -89,6 +89,11 @@ public partial class BloomGame : MonoBehaviour {
         if(gardenDepth)Destroy(gardenDepth);
         if(shellDock)Destroy(shellDock);
         if(homeWindow)Destroy(homeWindow);
+        if(homeMist)Destroy(homeMist);
+        if(homeShadow)Destroy(homeShadow);
+        if(veil)Destroy(veil);
+        foreach(var material in casts.Values)Destroy(material);
+        foreach(var material in paints.Values)Destroy(material);
 
     }
     void Tick(){

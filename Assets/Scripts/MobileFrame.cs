@@ -21,16 +21,23 @@ public struct MobileFrame {
     public float LessonTop=>Bottom-160-2.12f*LessonPitch;
     public float LessonHeight=>Mathf.Min((LessonTop-Top)*.90f,content.width*1.42f);
     public float LessonX=>Left+(content.width-167)*.5f;
-    public float MapRow(int row)=>Top+42+60*row;
-    public Rect MapButton(bool right,int row)=>new Rect((right?Right-40:Left+40)-27,MapRow(row)-27,54,54);
+    // Pearl.html uses a 360 × 754 artboard. Keep controls square and allow
+    // vertical whitespace to take up the difference on short and tall screens.
+    public float Unit=>Mathf.Max(1,Mathf.Min(content.width/360,content.height/690));
+    public float X(float px)=>Left+content.width*(px/360);
+    public float Y(float px)=>Top+content.height*(px/754);
+    public float BarY=>Bottom-60*Unit;
+    public float MapRow(int row)=>Top+(row==0?47:49+58*row)*Unit;
+    public Rect MapButton(bool right,int row)=>new Rect((right?Right-41*Unit:Left+41*Unit)-26*Unit,MapRow(row)-26*Unit,52*Unit,52*Unit);
     public Rect MapProgress=>new Rect(150,MapRow(0)-24,90,48);
-    public Rect SpellButton=>new Rect(Left+7,tray-35,64,68);
+    public Rect SpellButton=>new Rect(Left+17,tray-33,60,66);
+    public float ToolY=>Bottom-76*Unit;
     public Rect SettingsPane=>new Rect(33,159+56*Compact,324,482-82*Compact);
     public Rect PrivacyPane=>new Rect(15,111+95*Compact,360,572-130*Compact);
     public float PrivacyActions=>748-52*Compact;
     public float SettingsBack=>696-33*Compact;
     public float VersionLabel=>753-39*Compact;
-    public Rect NameZone=>new Rect(Left+9,192+headerDelta,175,65);
+    public Rect NameZone=>new Rect(Left+9,board.yMin-56*Unit,163*Unit,52*Unit);
     public Rect TrayZone=>new Rect(18,tray-44.5f,354,90);
     public Vector2 Local(Vector2 px)=>new Vector2((px.x-bounds.xMin)/scale,(bounds.yMax-px.y)/scale);
     public Vector2 Pixel(Vector2 local)=>new Vector2(bounds.xMin+local.x*scale,bounds.yMax-local.y*scale);
@@ -52,9 +59,9 @@ public struct MobileFrame {
         // Keep the rack and the tool row at their authored size. The board
         // and the space above it share the remaining height.
         v.buttons=v.Bottom-54;
-        v.tray=v.Bottom-138.5f;
-        float boardHeight=Mathf.Min(cw*1.09f,394.2f+(ch-844)*.56f);
-        float boardBottom=v.tray-47.6f;
+        v.tray=v.Bottom-150.5f*v.Unit;
+        float boardHeight=Mathf.Min(cw*1.09f,348*v.Unit+(ch-754*v.Unit)*.56f);
+        float boardBottom=v.tray-45.5f*v.Unit;
         v.board=new Rect(195-cw/2+7.6f,boardBottom-boardHeight,cw-13,boardHeight);
         v.headerDelta=v.board.yMin-263.7f;
         v.sky=v.board.yMin-v.Top-2;

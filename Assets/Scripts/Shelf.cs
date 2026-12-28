@@ -29,41 +29,45 @@ public partial class BloomGame {
     }
     void Header(string heading,string sub){
         Medallion("atlasMap",layout.Left+36,layout.Top+47,Back,43);
-        Txt(heading,Box(195,layout.Top+38,250,36),25,Cream);
-        Txt(sub,Box(195,layout.Top+67,244,23),13,Gold,false);
-        Fill(Box(195,layout.Top+91,302,1),Fade(Gold,.54f));
+        Txt(heading,Box(195,layout.Top+38,250,36),25,PearlInk);
+        Txt(sub,Box(195,layout.Top+67,244,23),13,PearlDim,false);
+
     }
     void Settings(){
-        Backdrop();Sparkles(16);
-        Header(L("设置","Settings"),"Satin Bloom");
-        var pane=layout.SettingsPane;
-        Panel(pane);
-        foreach(int i in new[]{0,1,2}){
-            int j=i;
-            float row=pane.y+(77+97*i)*pane.height/482;
-            Medallion(new[]{"scroll","wand","cameo"}[i],84,row,null);
-            string text=i==0?L("语言   简体中文","Language   English"):i==1?(save.motion?L("动效   开","Motion   On"):L("动效   关","Motion   Off")):
-                save.sound?L("声音   开","Sound   On"):L("声音   关","Sound   Off");
-            Btn(text,226,row,196,()=>{
-                if(j==0)save.chinese=!save.chinese;
-                else if(j==1)save.motion=!save.motion;
-                else save.sound=!save.sound;
+        if(settingsFromMap)DrawMap();else Title();
+        PearlMenu(3,L("设置","Settings"),355,Back);
+        float u=layout.Unit;
+        for(int i=0;i<3;i++){
+            int row=i;
+            float y=MenuY(307.5f+46*i);
+            Pearl(i==0?24:i==1?26:18,Box(MenuX(71),y,28*u,28*u));
+            Txt(i==0?L("音效","Sound"):i==1?L("动效","Animation"):L("语言","Language"),
+                Box(MenuX(148),y,110*u,29*u),16*u,PearlInk,false,TextAnchor.MiddleLeft);
+            if(i<2){
+                bool on=i==0?save.sound:save.motion;
+                Fill(Box(MenuX(276.5f),y,55*u,29*u),on?PearlAccent:Color.Lerp(PearlFace,PearlInk,.24f),14.5f*u);
+                var knob=Box(MenuX(on?289.5f:263.5f),y,21*u,21*u);
+                Shadow(knob,10.5f*u,3*u,u,Col(0x512231,.18f));Fill(knob,White,10.5f*u);
+            }else Txt(L("简体中文　›","English   ›"),Box(MenuX(250),y,108*u,28*u),16*u,PearlInk,false,TextAnchor.MiddleRight);
+            Zone(Box(195,y,252*u,43*u),()=>{
+                if(row==0)save.sound=!save.sound;
+                else if(row==1)save.motion=!save.motion;
+                else save.chinese=!save.chinese;
                 Commit();dirty=true;
-            });
+            },"setting-"+row);
         }
-        Btn(L("主题","Themes"),195,pane.y+353*pane.height/482,236,()=>{previewTheme=-1;Go("Themes");});
-        Btn(L("隐私政策","Privacy Policy"),195,pane.y+420*pane.height/482,236,()=>Go("Privacy"));
-        Btn(L("返回","Back"),195,layout.SettingsBack,160,Back,true);
-        Label("Satin Bloom  " + Application.version,layout.VersionLabel,13,Gold);
+        MenuButton(15,L("主题","Themes"),116,446,()=>{previewTheme=-1;Go("Themes");});
+        MenuButton(23,L("隐私政策","Privacy Policy"),244,446,()=>Go("Privacy"));
+        MenuButton(32,L("完成","Done"),180,502.5f,Back,true);
     }
     void Privacy(){
-        Backdrop();Sparkles(12);
+        Pic("pearlWash"+Theme,layout.screen);
         Header(L("隐私政策","Privacy Policy"),"Satin Bloom  ·  DugaXazy Gamez");
         var pane=layout.PrivacyPane;
         Panel(pane);
         var policy=Resources.Load<TextAsset>("Legal/privacy-"+L("zh","en"));
-        Txt(policy.text.Trim(),Box(195,pane.center.y-26,324,pane.height-92),16,Cream,false,TextAnchor.MiddleLeft);
-        Label("muradziczac112@gmail.com",pane.yMax-42,16,Gold);
+        Txt(policy.text.Trim(),Box(195,pane.center.y-26,324,pane.height-92),16,PearlInk,false,TextAnchor.MiddleLeft);
+        Label("muradziczac112@gmail.com",pane.yMax-42,16,PearlAccent);
         float actions=layout.PrivacyActions;
         Btn(L("在线政策","View online"),108,actions,158,()=>Application.OpenURL(
             "https://dugaxazy-gamez.pages.dev/satin-bloom/privacy/"+L("?lang=zh","")));
@@ -90,7 +94,7 @@ public partial class BloomGame {
     }
     void Pager(Action older,Action newer,string info){
         Btn("‹",61,layout.buttons,74,older,false,44);
-        Label(info,layout.buttons,16,Gold);
+        Label(info,layout.buttons,16,PearlInk);
         Btn("›",329,layout.buttons,74,newer,false,44);
     }
     void Rise(Graphic g,int order){
@@ -102,16 +106,16 @@ public partial class BloomGame {
     }
     void SmallCard(int i,string id,Rect r,string caption,bool chosen,int order,int count=0){
         var a=usedImages;var b=usedText;
-        Fill(Box(r.center.x,r.center.y+4,r.width+3,r.height+4),Col(0x0c172a,.68f),15,true);
-        Fill(Grow(r,1.4f),chosen?Gold:Col(0xa6babe),12);
-        Fill(r,Col(0x102f43),11,true);
+        Shadow(r,16,14,6,Col(0x37203a,.14f));
+        if(chosen)Fill(Grow(r,1.6f),PearlAccent,17.6f);
+        Fill(r,PearlFace,16);
         var paper=new Rect(r.x+2,r.y+2,r.width-4,r.height-32);
         Pic("paper"+i,paper,Fade(White,.88f),9);
         var key=Preview(id);var tex=Art(key);
         bool locked=!save.Has(i);
         Pic(key,Fit(Grow(paper,-2),tex.width/(float)tex.height),locked?Col(0x070a1a):White);
         if(locked)Pearl(9,Box(paper.xMax-15,paper.y+15,23,23));
-        Txt(caption,Box(r.center.x,r.yMax-15,r.width-5,25),14,chosen?Gold:Cream);
+        Txt(caption,Box(r.center.x,r.yMax-15,r.width-5,25),14,chosen?PearlAccent:PearlInk);
         if(count>0){
             Fill(Box(r.xMax-14,r.y+14,24,20),Col(0x102e43,.88f),10);
             Txt("+"+count,Box(r.xMax-14,r.y+14,24,20),11,Gold);
@@ -121,7 +125,7 @@ public partial class BloomGame {
         for(int n=b;n<usedText;n++)Rise(labels[n],order);
     }
     void Collection(){
-        Backdrop("vale",.73f);Sparkles(20);
+        Pic("pearlWash"+Theme,layout.screen);
         var chars=Characters();int pages=Math.Max(1,(chars.Length+8)/9);
         save.shelfPage=Mathf.Clamp(save.shelfPage,0,pages-1);
         Header(save.favoritesOnly?L("我的收藏","Favorites"):L("角色画册","Fairy Wardrobe"),
@@ -140,7 +144,7 @@ public partial class BloomGame {
         }
         if(chars.Length==0){
             NamePlate(0,195,315);
-            Label(L("还没有收藏的立绘","No favorites yet"),406,20);
+            Label(L("还没有收藏的立绘","No favorites yet"),406,20,PearlInk);
             Btn(L("浏览全部角色","Browse all"),195,488,192,()=>{save.favoritesOnly=false;Go("Collection");},true);return;
         }
         Pager(()=>Page(-1),()=>Page(1),(save.shelfPage+1)+"  /  "+pages);
@@ -152,7 +156,7 @@ public partial class BloomGame {
     }
     void Outfits(){
         int i=save.person;var p=data.people[i];
-        Backdrop("vale",.74f);Sparkles(18);
+        Pic("pearlWash"+Theme,layout.screen);
         Header(p.name,p.title);Medallion("book",layout.Right-39,layout.Top+47,()=>Go("Collection"),43);
         var inventory=Filtered(i);int n=0;
         int pages=Math.Max(1,(inventory.Length+8)/9);lookPage=Mathf.Clamp(lookPage,0,pages-1);

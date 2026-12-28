@@ -39,9 +39,9 @@ public partial class BloomGame {
     }
     void CompanionIcon(int id,float x,float y,float d,bool ready=true,bool refill=false){
         var circle=Box(x,y,d,d);
-        Fill(Grow(circle,2),ready?Gold:refill?Col(0x77e3d9):Col(0x76909a),d*.5f+2);
-        Fill(circle,Deep,d*.5f,true);
-        var image=Pic("mini"+id,Grow(circle,-1),ready?White:Col(0x88969d));
+        if(route=="Table")SoftControl(Grow(circle,4),d*.5f+4,ready?PearlFace:refill?PearlAction:PearlTone);
+        Fill(circle,Col(Tints[Theme]),d*.5f);
+        var image=Pic("mini"+id,circle,ready?White:Col(0x88969d));
         if(!portraitsById.TryGetValue(id,out var mask)){
             mask=new Material(shader);
             mask.SetVector("_Shape",new Vector4(.5f,1,0,1));
@@ -77,33 +77,45 @@ public partial class BloomGame {
         Pic(key,Fit(box,aspect),White,aspect<1?0:18);
     }
     void CompanionSheet(){
-        bool refill=sheet=="refill";
         int who=partnerPage;
         var p=data.people[who];
-        Fill(layout.screen,Fade(Deep,.87f));
-        float h=Mathf.Min(554,layout.content.height-62);
-        float y=422-h*.5f;
-        Panel(Box(195,422,356,h));
-        Label(refill?L("恢复技能","Recharge"):L("同行花灵","Companions"),y+33,21,Gold);
-        Btn("×",340,y+33,42,()=>Overlay(""),false,38);
-        SkillPainting(who,Box(195,y+169,318,212));
-        Label(p.name+"  ·  "+p.spell,y+302,18,Gold);
-        Txt(SkillDescription(who),Box(195,y+350,305,65),16,Cream,false);
-        if(refill){
+        float u=layout.Unit;
+        if(sheet=="refill"){
+            PearlMenu(22,L("补充技能","Refill skill"),403,()=>Overlay(""));
             bool ready=CanOffer(VideoPlacement.SkillRefill);
             int left=Math.Max(0,Math.Min(3-save.refills,8-save.rewards));
-            Label(ready?L("恢复 1 次，今日还可补充 "+left+" 次","+1 cast  ·  "+left+" left today"):L("视频暂不可用","Video unavailable"),y+410,16);
-            Btn(L("返回","Back"),109,y+488,127,()=>Overlay(""));
-            Btn(L("看视频补充","Watch video"),267,y+488,166,ready?(Action)(()=>Watch(VideoPlacement.SkillRefill)):null,true);
+            CompanionIcon(who,195,MenuY(305.5f),73*u);
+            Txt(p.name,Box(195,MenuY(373),251*u,37*u),23*u,PearlInk);
+            MenuText(ready?L("观看视频，补充 1 次技能","Watch a video for 1 cast"):L("视频暂不可用","Video unavailable"),414);
+            MenuButton(34,L("观看视频","Watch video"),180,465.5f,ready?(Action)(()=>Watch(VideoPlacement.SkillRefill)):null,true);
+            MenuButton(11,L("稍后再说","Later"),180,530.5f,()=>Overlay(""));
+            if(ready)Txt(L("今日剩余 "+left+" 次",left+" left today"),Box(195,MenuY(564),216*u,22*u),12*u,PearlDim,false);
             return;
         }
+        PearlMenu(29,L("同行花灵","Companions"),422,()=>Overlay(""));
+        for(int n=0;n<3;n++){
+            int delta=n;
+            float x=MenuX(n==0?110:n==1?191:261),y=MenuY(297);
+            CompanionIcon((who+n)%data.people.Length,x,y,(n==0?76:54)*u);
+            Zone(Box(x,y,(n==0?79:65)*u,80*u),()=>{if(delta==0)StartSpell(who,true);else TurnCompanion(delta);});
+        }
+        foreach(int n in new[]{-1,1}){
+            var r=Box(MenuX(180+n*134),MenuY(297),45*u,55*u);
+            Txt(n<0?"‹":"›",r,25*u,PearlDim);
+            Zone(r,()=>TurnCompanion(n));
+        }
         bool owned=save.Has(who),active=who==Partner;
-        Btn("‹",66,y+413,55,()=>TurnCompanion(-1));
-        Btn("›",324,y+413,55,()=>TurnCompanion(1));
-        Label(owned?(who+1)+" / "+data.people.Length:L("通关第 "+(p.unlock+1)+" 关解锁","Clear level "+(p.unlock+1)),y+413,15);
-        Btn(L("预览","Preview"),111,y+488,146,()=>StartSpell(who,true));
-        Btn(active?L("同行中","Equipped"):owned?L("设为同行","Equip"):L("未解锁","Locked"),277,y+488,146,
-            !owned||active?null:(Action)(()=>{save.partner=who;Commit();Overlay("");}),true);
+        Txt(p.name,Box(195,MenuY(366),257*u,38*u),23*u,PearlInk);
+        MenuText(L("技能预览","Preview skill"),407);
+        for(int n=0;n<4;n++){
+            float x=MenuX(100.5f+53*n),y=MenuY(462);
+            Plate("tile",Box(x,y,45*u,59*u));
+            Pic("tile"+p.tiles[(n/2)%p.tiles.Length],Box(x,y-2*u,32*u,32*u));
+        }
+        Zone(Box(195,MenuY(445),243*u,104*u),()=>StartSpell(who,true));
+        string caption=active?L("同行中","Equipped"):owned?L("选择同行","Select companion"):
+            L("第 "+(p.unlock+1)+" 关解锁","Unlock at level "+(p.unlock+1));
+        MenuButton(owned?32:9,caption,180,535.5f,!owned||active?null:(Action)(()=>{save.partner=who;Commit();Overlay("");}),true);
     }
     void StartSpell(int id,bool preview){
         if(moving||videoFlow.Busy||sheet=="casting")return;

@@ -41,17 +41,16 @@ public partial class BloomGame : MonoBehaviour {
         Resize();
     }
     Texture2D Wash(string key){
-        if(key.StartsWith("pearlWash")){
-            int index=key[key.Length-1]-'0';
+        if(key.StartsWith("pearl")){
+            int i=key[key.Length-1]-'0';
+            bool page=key.StartsWith("pearlWash"),card=key.StartsWith("pearlCard");
             var wash=new Texture2D(80,144,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name=key};
-            var hi=Col(index==0?0xc1def3:Faces[index]);var lo=Col(index==0?0xe2e9e2:Buttons[index]);
-            var mist=Col(index==0?0xaddcec:Faces[index]);
-            for(int j=0;j<144;j++)for(int i=0;i<80;i++){
-                float x=i/79f,y=1-j/143f;
-                Color c=Color.Lerp(hi,lo,y);
-                c=Color.Lerp(c,mist,.85f*Mathf.Exp(-15*(y-.63f)*(y-.63f)));
-                c=Color.Lerp(c,White,.43f*Mathf.Exp(-8*(y-.28f)*(y-.28f)-3*x*x));
-                wash.SetPixel(i,j,c);
+            var hi=Col(Faces[i]);var mid=Col(Pales[i]);var lo=Col(Tints[i]);
+            // Project along the 155° page / 135° row gradient from the CSS.
+            float weight=page?.182f:card?.725f:.34f;
+            for(int y=0;y<144;y++)for(int x=0;x<80;x++){
+                float v=weight*x/79f+(1-weight)*(1-y/143f);
+                wash.SetPixel(x,y,page&&v>.7f?Color.Lerp(mid,lo,(v-.7f)/.3f):Color.Lerp(hi,mid,v/(page?.7f:1f)));
             }
             wash.Apply(false,true);cache.Add(key,wash);return wash;
         }
@@ -68,7 +67,7 @@ public partial class BloomGame : MonoBehaviour {
     Texture2D Art(string key){
         if(key==null)return Texture2D.whiteTexture;
         shown.Add(key);if(cache.TryGetValue(key,out var value))return value;
-        if(key=="dusk"||key=="frost"||key=="moonWash"||key.StartsWith("pearlWash"))return Wash(key);
+        if(key=="dusk"||key=="frost"||key=="moonWash"||key.StartsWith("pearlWash")||key.StartsWith("pearlCard")||key.StartsWith("pearlSheet"))return Wash(key);
         var raw=Resources.Load<TextAsset>("Art/"+key);if(!raw)throw new Exception("Missing art "+key);
         var tex=new Texture2D(2,2,TextureFormat.RGBA32,true);
         tex.name=key;tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;tex.mipMapBias=-.26f;
@@ -126,11 +125,13 @@ public partial class BloomGame : MonoBehaviour {
         var a=Element(labels,usedText++,r);
         bool foreign=s.Any(c=>c>=0x2e80);
         a.font=foreign&&alt?alt:s.Any(c=>c>0x2100)?regular:face;
-        a.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;a.text=s;a.color=tint??Cream;
+        a.lineSpacing=1;a.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;a.text=s;a.color=tint??Cream;
         a.fontSize=(int)(size*2);a.alignment=align;a.horizontalOverflow=HorizontalWrapMode.Wrap;
         a.verticalOverflow=VerticalWrapMode.Truncate;a.resizeTextForBestFit=true;
         a.resizeTextMaxSize=(int)(size*2);a.resizeTextMinSize=(int)Math.Max(16,size*1.25f);
         a.rectTransform.sizeDelta=r.size*2;a.rectTransform.localScale=Vector3.one*.5f;
+        if(foreign&&align!=TextAnchor.UpperLeft&&(route=="Map"||route=="Themes"||route=="Settings"||route=="Table"))
+            a.rectTransform.anchoredPosition+=Vector2.up*(size*.098f);
         return a;
     }
     void Label(string s,float y,float size=18,Color? c=null)=>Txt(s,Box(195,y,360,size*1.55f),size,c);
@@ -145,14 +146,21 @@ public partial class BloomGame : MonoBehaviour {
     }
     void Zone(Rect rect,Action tap,string key=""){if(tap!=null)taps.Add((rect,tap,key));}
     void Panel(Rect r,float radius=20){
-        SoftControl(r,radius,Col(0x173e55,.985f));
+        Shadow(r,radius+6,32,12,Col(0x251025,.23f));
+        Pic("pearlSheet"+Theme,r,White,radius+6);
     }
     void Btn(string text,float x,float y,float w,Action action,bool gold=false,float h=44){
         var r=Box(x,y,w,h);
         bool down=held&&!dragged&&r.Contains(origin)&&r.Contains(pressAt);
         if(down){r=Grow(r,-1.5f);r.y+=2;}
-        SoftControl(r,h*.35f,action==null?Col(0xb5cada):gold?PearlAction:down?PearlAction:PearlFace);
-        Txt(text,Grow(r,-3),Mathf.Min(16,h*.37f),action==null?Col(0x4c6774):Ink);
+        if(text=="×"){
+            Pearl(31,Box(x,y,down?22:26,down?22:26));
+        }else{
+            var color=action==null?PearlTone:gold?PearlAccent:PearlFace;
+            if(down)color=Color.Lerp(color,PearlInk,.095f);
+            SoftControl(r,Mathf.Min(13,h*.32f),color);
+            Txt(text,Grow(r,-3),Mathf.Min(17,h*.37f),action==null?PearlDim:gold?White:PearlInk);
+        }
         Zone(Box(x,y,Mathf.Max(w,48),Mathf.Max(h,48)),action,text);
     }
     static Rect Cell(int k,int cols,int rows)=>new Rect((k%cols)/(float)cols,1-(1+k/cols)/(float)rows,1f/cols,1f/rows);
@@ -166,7 +174,7 @@ public partial class BloomGame : MonoBehaviour {
         var r=Box(x,y,d,d);
         int cell=icon=="book"?18:icon=="crown"?16:icon=="atlasMap"?30:icon=="settings"?3:icon=="cameo"?24:icon=="scroll"?23:icon=="wand"?7:15;
         SoftControl(r,d*.32f,PearlFace);
-        Pearl(cell,Grow(r,-5));
+        Pearl(cell,Grow(r,-d*.135f));
         if(dot)Fill(Box(r.xMax-2,r.y+5,10,10),Col(0xff5868),5);
         if(title!=null){Fill(Box(x,r.yMax,Mathf.Max(45,title.Length*7+10),18),Deep,9);Txt(title,Box(x,r.yMax,82,18),11);}
         float hit=Mathf.Max(48,d+6);Zone(Box(x,y,hit,hit),tap,icon);
