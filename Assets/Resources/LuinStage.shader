@@ -22,6 +22,7 @@ Shader "SatinBloom/LuinStage" {
    sampler2D _MainTex;
    float4 _Frame,_Lag;
    float _Blur,_Depth;
+   float2 _VisibleUV;
    struct V {float4 p:POSITION;float4 color:COLOR;float2 uv:TEXCOORD0;float4 local:TEXCOORD1;};
    struct F {float4 p:SV_POSITION;float4 color:COLOR;float2 uv:TEXCOORD0;};
    F vert(V v){
@@ -37,11 +38,9 @@ Shader "SatinBloom/LuinStage" {
    fixed4 frag(F i):SV_Target {
        float blur=_Blur;
        if(_Depth>0){
-           float y=i.p.y/_ScreenParams.y;
-           #if !UNITY_UV_STARTS_AT_TOP
-           y=1-y;
-           #endif
-           blur=_Blur+2.45*smoothstep(_Depth-.10,_Depth+.13,y);
+           // Atlas UVs have the same orientation on screen and in render textures.
+           float y=(_VisibleUV.x-i.uv.y)/max(.00001,_VisibleUV.y);
+           blur=_Blur+3.65*smoothstep(_Depth-.015,_Depth+.16,y);
        }
        return tex2Dbias(_MainTex,float4(i.uv,0,blur))*i.color;
    }

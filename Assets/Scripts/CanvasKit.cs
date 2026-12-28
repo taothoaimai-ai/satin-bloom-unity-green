@@ -41,6 +41,20 @@ public partial class BloomGame : MonoBehaviour {
         Resize();
     }
     Texture2D Wash(string key){
+        if(key.StartsWith("pearlWash")){
+            int index=key[key.Length-1]-'0';
+            var wash=new Texture2D(80,144,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name=key};
+            var hi=Col(index==0?0xc1def3:Faces[index]);var lo=Col(index==0?0xe2e9e2:Buttons[index]);
+            var mist=Col(index==0?0xaddcec:Faces[index]);
+            for(int j=0;j<144;j++)for(int i=0;i<80;i++){
+                float x=i/79f,y=1-j/143f;
+                Color c=Color.Lerp(hi,lo,y);
+                c=Color.Lerp(c,mist,.85f*Mathf.Exp(-15*(y-.63f)*(y-.63f)));
+                c=Color.Lerp(c,White,.43f*Mathf.Exp(-8*(y-.28f)*(y-.28f)-3*x*x));
+                wash.SetPixel(i,j,c);
+            }
+            wash.Apply(false,true);cache.Add(key,wash);return wash;
+        }
         var tex=new Texture2D(1,128,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name=key};
         for(int i=0;i<128;i++){
             float y=1-i/127f;
@@ -54,7 +68,7 @@ public partial class BloomGame : MonoBehaviour {
     Texture2D Art(string key){
         if(key==null)return Texture2D.whiteTexture;
         shown.Add(key);if(cache.TryGetValue(key,out var value))return value;
-        if(key=="dusk"||key=="frost"||key=="moonWash")return Wash(key);
+        if(key=="dusk"||key=="frost"||key=="moonWash"||key.StartsWith("pearlWash"))return Wash(key);
         var raw=Resources.Load<TextAsset>("Art/"+key);if(!raw)throw new Exception("Missing art "+key);
         var tex=new Texture2D(2,2,TextureFormat.RGBA32,true);
         tex.name=key;tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;tex.mipMapBias=-.26f;
@@ -131,15 +145,14 @@ public partial class BloomGame : MonoBehaviour {
     }
     void Zone(Rect rect,Action tap,string key=""){if(tap!=null)taps.Add((rect,tap,key));}
     void Panel(Rect r,float radius=20){
-        Fill(new Rect(r.x,r.y+4,r.width,r.height),Col(0x071d32,.6f),radius);
-        Fill(r,Col(0xd3bd87),radius);Fill(Grow(r,-1.3f),Sea,radius-1,true);Fill(Grow(r,-5),Col(0x163b52,.72f),radius-4);
+        SoftControl(r,radius,Col(0x173e55,.985f));
     }
     void Btn(string text,float x,float y,float w,Action action,bool gold=false,float h=44){
         var r=Box(x,y,w,h);
-        Fill(Box(x,y+2,w,h),Col(0x082338,.7f),h/2);
-        Fill(r,action==null?Col(0x66828a):gold?Col(0xfff3c8):Col(0x94b9b6),h/2);
-        Fill(Grow(r,-1.4f),action==null?Col(0x395063):gold?Col(0xffda93):Col(0x225168),h/2-1.4f,true);
-        Txt(text,Grow(r,-4),Mathf.Min(16,h*.37f),action==null?Col(0xacc4c7):gold?Col(0x63391f):Cream);
+        bool down=held&&!dragged&&r.Contains(origin)&&r.Contains(pressAt);
+        if(down){r=Grow(r,-1.5f);r.y+=2;}
+        SoftControl(r,h*.35f,action==null?Col(0xb5cada):gold?PearlAction:down?PearlAction:PearlFace);
+        Txt(text,Grow(r,-3),Mathf.Min(16,h*.37f),action==null?Col(0x4c6774):Ink);
         Zone(Box(x,y,Mathf.Max(w,48),Mathf.Max(h,48)),action,text);
     }
     static Rect Cell(int k,int cols,int rows)=>new Rect((k%cols)/(float)cols,1-(1+k/cols)/(float)rows,1f/cols,1f/rows);

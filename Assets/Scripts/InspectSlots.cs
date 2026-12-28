@@ -136,10 +136,9 @@ public partial class BloomGame {
         Tap(277,550);yield return Wait(.06f);Verify(sheet=="","help close");
         Tap(layout.Left+40,layout.MapRow(1));yield return Wait(.14f);Verify(sheet=="chapters","chapters");Shot("chapters");
         Back();yield return Wait(.08f);
-        Verify(gardenMap.shader.isSupported&&gardenPath.isActiveAndEnabled&&
-            gardenPath.canvasRenderer.absoluteDepth>images[0].canvasRenderer.absoluteDepth,"path above garden");
-        var rightIcons=images.Take(usedImages).Where(im=>im.texture.name=="Board/right").ToArray();
-        Verify(rightIcons.Length==2&&rightIcons.All(im=>!im.uvRect.Contains(new Vector2(.5f,.5f))),"no orb");
+        Verify(homeWindow.shader.isSupported&&rig.enabled&&cloth.GetFloat("_Reveal")==0,"unearned animated home silhouette");
+        var initialHome=cloth.GetVector("_Motion");yield return Wait(.25f);
+        Verify(cloth.GetVector("_Motion")!=initialHome,"moving silhouette");
         float homeScroll=scroll;
         scroll=layout.maxScroll;dirty=true;yield return Wait(.22f);Shot("map-pond");
         scroll=730*layout.roadScale-layout.content.height*.54f;dirty=true;
@@ -153,12 +152,12 @@ public partial class BloomGame {
         Verify(Mathf.Abs(scroll-homeScroll)<.1f&&sheet=="","compass recenter");
         Tap(layout.Left+40,layout.MapRow(0));yield return Wait(.1f);
         Verify(save.lastClaim==Profile.Day,"check-in");
-        Debug.Log("GARDEN PASS castle and path, aligned settings, help, chapters, check-in and compass");
+        Debug.Log("HOME PASS mother of pearl, aligned settings, help, chapters, check-in and compass");
         SwipeMap(-166);yield return Wait(.06f);float previousScroll=scroll;
-        Tap(190,layout.Bottom-43);yield return Wait(.1f);Back();yield return Wait(.1f);
+        Tap(190,layout.Bottom-43);yield return Wait(.1f);Verify(route=="Map"&&sheet=="","locked selection");
         Verify(scroll>100&&Mathf.Abs(previousScroll-scroll)<.01f,"map restore");
         SwipeMap(215);yield return Wait(.08f);
-        journey.seed=333333;Tap(190,layout.Bottom-43);yield return Wait(.3f);Verify(sheet=="gate"&&!gardenPath.isActiveAndEnabled,"gate");Shot("gate");Tap(195,PrintButtonY);
+        journey.seed=333333;Tap(190,layout.Bottom-43);yield return Wait(.3f);Verify(sheet=="gate"&&cloth.GetFloat("_Reveal")==0,"gate");Shot("gate");Tap(195,PrintButtonY);
         yield return Wait(.7f);Verify(play.index==0&&play.capacity==4,"first");CheckTable();Shot("deal");
         var edge=cells[play.Advice()];var miss=new Vector2(edge.xMin-1,edge.center.y);
         if(!cells.Any(r=>r.Contains(miss)))Verify(Hit(miss)>=0,"gutter tolerance");
@@ -354,14 +353,19 @@ public partial class BloomGame {
         Tap(69,layout.Bottom-43);yield return Wait(.16f);Tap(324,558);yield return Wait(.18f);
         Tap(277,633);yield return Wait(.18f);
         Verify(sheet==""&&Partner==1&&new ProgressStore(store.directory).Read().partner==1,"equip saved");
-        CheckAvatar(Partner,new Vector2(69,layout.Bottom-43));Shot("map-earned");
-        var earned=new Vector2(layout.Left,layout.Top-scroll)+GardenPath.Node(0)*layout.roadScale;
-        CheckAvatar(data.levels[0].fairy,earned-Vector2.up*5);
+        CheckAvatar(Partner,new Vector2(69,layout.Bottom-58));Shot("map-earned");
+        var earned=ArcPoint(0);
+        Tap(earned.x,earned.y);yield return Wait(.16f);
+        Verify(SelectedLevel==0&&cloth.GetFloat("_Reveal")==2,"unlocked home portrait");
+        var earnedMotion=cloth.GetVector("_Motion");yield return Wait(.25f);
+        Verify(earnedMotion!=cloth.GetVector("_Motion"),"moving unlocked home portrait");Shot("map-color");
         Tap(earned.x,earned.y);yield return Wait(.13f);
         Verify(sheet=="gate"&&focusLevel==0,"replay via portrait");
         Back();yield return Wait(.1f);
         int clearedBefore=save.cleared;
         save.cleared=12;CenterMap(8);dirty=true;yield return Wait(.2f);Shot("map-gallery");
+        save.cleared=35;CenterMap(35);dirty=true;yield return Wait(.24f);Shot("map-36");
+        save.cleared=36;CenterMap(35);dirty=true;yield return Wait(.24f);Shot("map-36-color");
         save.cleared=clearedBefore;CenterMap(MapLevel);dirty=true;yield return Wait(.1f);
         for(int id=0;id<data.people.Length;id++){
             var mini=Art("mini"+id);var crop=PortraitCrop(id,mini);
@@ -402,7 +406,7 @@ public partial class BloomGame {
         save.shards[0]=60;
         int shards=save.shards.Sum();
         Go("Themes");yield return Wait(.14f);
-        float themeY=layout.Top+108+(layout.content.height-231)*1.5f/4;
+        float themeY=layout.Top+103+(layout.content.height-164)*1.5f/4;
         Tap(195,themeY);yield return Wait(.11f);Verify(previewTheme==1&&save.shards.Sum()==shards,"confirm before exchange");
         Tap(113,483);yield return Wait(.1f);Verify(save.shards.Sum()==shards&&previewTheme<0,"exchange cancel");
         Tap(195,themeY);yield return Wait(.12f);Tap(269,483);yield return Wait(.15f);

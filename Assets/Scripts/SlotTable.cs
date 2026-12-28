@@ -196,7 +196,7 @@ public partial class BloomGame {
     void DrawTable(){
         if(play==null)return;
         if(sheet=="win"&&play.mode==0){DrawPortraitCard(true);return;}
-        Garden(Hero,true,peeking?.09f:.29f);
+        Garden(Hero,true,0);
         int who=Hero,style=Look,pose=data.people[who].Pose(style);
         var points=data.poses[pose].points;
         float sky=layout.sky;
@@ -214,7 +214,8 @@ public partial class BloomGame {
         float left=layout.Left,right=layout.Right,top=layout.Top,dy=layout.headerDelta;
         float bar=223+dy;
         var full=layout.screen;
-        Pic("frost",new Rect(full.x,bar-64,full.width,full.yMax-bar+64));
+        float lower=layout.board.yMin-9;
+        Pic("frost",new Rect(full.x,lower,full.width,full.yMax-lower));
         PearlButton(30,left+36,top+36,49,OpenMap);
         PearlButton(3,right-36,top+36,49,()=>Overlay("options"));
         var s=play.board;

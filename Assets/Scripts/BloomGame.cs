@@ -88,8 +88,7 @@ public partial class BloomGame : MonoBehaviour {
         foreach(var material in portraitsById.Values)Destroy(material);
         if(gardenDepth)Destroy(gardenDepth);
         if(shellDock)Destroy(shellDock);
-        if(gardenMap)Destroy(gardenMap);
-        if(trailMaterial)Destroy(trailMaterial);
+        if(homeWindow)Destroy(homeWindow);
 
     }
     void Tick(){
@@ -165,7 +164,7 @@ public partial class BloomGame : MonoBehaviour {
     void Turn(int step){
         direction=step;
         if(route=="Guide"&&galleryPose>=0)ShowLuin((galleryPose+3+step)%3);
-        if(route=="Map"&&sheet==""&&shelfPreview)Browse(SelectedLevel+step);
+        if(route=="Map"&&sheet=="")Browse(SelectedLevel+step);
         else if(route=="Viewer")Next(step);
         else if(route=="Collection")Page(step);
         else if(route=="Outfits"){var people=Characters();if(people.Length!=0)PersonAt(people[(Array.IndexOf(people,save.person)+step+people.Length)%people.Length]);}
@@ -219,7 +218,7 @@ public partial class BloomGame : MonoBehaviour {
             }
         }
         if(route=="Map"&&sheet==""&&Mathf.Abs(Input.mouseScrollDelta.y)>.01f){
-            scroll=Mathf.Clamp(scroll-Input.mouseScrollDelta.y*(shelfPreview?layout.maxScroll/23f:59),0,layout.maxScroll);dirty=true;
+            scroll=Mathf.Clamp(scroll-Input.mouseScrollDelta.y*layout.maxScroll/23f,0,layout.maxScroll);dirty=true;
         }
         if(!resized&&!endedSpell&&(!waiting||videoFlow.Busy)&&qa==null)ReadInput();
         if(LayoutChanged)Resize();
@@ -227,7 +226,7 @@ public partial class BloomGame : MonoBehaviour {
         if(!string.IsNullOrEmpty(notice)&&Time.unscaledTime>noticeEnd){notice="";dirty=true;}
         if(dirty){
             if(rig)rig.enabled=false;
-            if(gardenPath)gardenPath.gameObject.SetActive(route=="Map"&&!shelfPreview&&sheet!="gate");
+
 
             StartDraw();focusId=null;
             switch(route){

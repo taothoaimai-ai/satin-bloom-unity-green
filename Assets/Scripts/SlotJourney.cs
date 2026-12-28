@@ -1,5 +1,5 @@
 // [INPUT]: Journey 和角色目录。
-// [OUTPUT]: 花园选关地图、压花书签图鉴、章节进度、同行选择、闯关结算与失败反馈。
+// [OUTPUT]: 海盐贝母首页、图鉴的动态剪影、章节进度、同行选择、结算及失败反馈。
 // [POS]: 游戏运行时中的SlotJourney。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using UnityEngine;
@@ -8,13 +8,8 @@ using System.Linq;
 
 namespace SatinBloom {
 public partial class BloomGame {
-    GardenPath gardenPath;
-    Material gardenMap,trailMaterial;
     string Number(int level)=>(level+1).ToString("00");
-    int centerLevel=-1;
-    float mapScale,mapHeight;
-    void CenterMap(int l){chapter=l/24;centerLevel=l;}
-
+    void CenterMap(int l)=>CenterBookmark(l);
     int SelectedLevel=>chapter*24+Mathf.Clamp(Mathf.RoundToInt(23*scroll/layout.maxScroll),0,23);
     void CenterBookmark(int l){chapter=l/24;scroll=layout.maxScroll*(l%24)/23f;}
     void Browse(int l){CenterBookmark(Mathf.Clamp(l,0,data.levels.Length-1));dirty=true;}
@@ -28,10 +23,10 @@ public partial class BloomGame {
         if(level>save.cleared){Notice(L("请先通过第 "+Number(level-1)+" 关","Clear level "+Number(level-1)+" first"));return;}
         focusLevel=level;Overlay("gate");
     }
-    void PageMap(int delta){if(shelfPreview)Browse(Mathf.Clamp(chapter+delta,0,11)*24);else{chapter=Mathf.Clamp(chapter+delta,0,Math.Min(11,save.cleared/24));scroll=0;dirty=true;}}
+    void PageMap(int delta){Browse(Mathf.Clamp(chapter+delta,0,11)*24);}
     void ReturnToShelf(){shelfPreview=false;Go("Collection");}
     void PreviewFromShelf(int who){
-        shelfPreview=true;centerLevel=-1;CenterBookmark(data.people[who].unlock);Go("Map");
+        shelfPreview=true;CenterBookmark(data.people[who].unlock);Go("Map");
     }
     void DrawBookmark(){
         if(sheet=="gate"){DrawPortraitCard(false);return;}
@@ -41,7 +36,7 @@ public partial class BloomGame {
         float top=layout.Top,bottom=layout.Bottom,ht=layout.content.height;
         float left=layout.Left,right=layout.Right,rail=right-54,middle=top+ht*.47f;
         float cx=195-layout.content.width*.10f;
-        bool locked=level>=save.cleared;
+        bool locked=!save.Has(who);
         Garden(who,false,.09f);
         Pic("dusk",layout.screen);
         Sparkles(12);
@@ -96,110 +91,85 @@ public partial class BloomGame {
         PearlButton(18,321,bottom-51,49,GoShelf);
         if(sheet!="")DrawSheet();
     }
-    void RoadBackground(Rect road){
-        if(!gardenMap){
-            var shader=Resources.Load<Shader>("GardenMap");
-            gardenMap=new Material(shader);trailMaterial=new Material(shader);
-            trailMaterial.EnableKeyword("GARDEN_TRAIL");
-            gardenPath=new GameObject("Garden trail",typeof(RectTransform),typeof(GardenPath)).GetComponent<GardenPath>();
-            gardenPath.material=trailMaterial;gardenPath.raycastTarget=false;
-            var tr=gardenPath.rectTransform;
-            tr.SetParent(root,false);tr.anchorMin=tr.anchorMax=tr.pivot=Vector2.up;
-            tr.sizeDelta=new Vector2(390,2065);
-        }
-        var full=layout.screen;
-        var uv=new Rect((full.x-road.x)/road.width,1-(full.yMax-road.y)/road.height,
-                        full.width/road.width,full.height/road.height);
-        gardenMap.SetFloat("_ExtraSky",Mathf.Max(0,(road.y-full.y)/layout.roadScale));
-        gardenMap.SetTexture("_River",Art("Board/road"));
-        Pic("vale",full,uv:uv).material=gardenMap;
-        var path=gardenPath.rectTransform;
-        path.anchoredPosition=new Vector2(road.x,-road.y);
-        path.localScale=Vector3.one*layout.roadScale;
-        path.SetAsLastSibling();
-    }
-    void GardenTools(){
-        // Slice on the gaps of the source strips. Their circle centers are
-        // two source pixels apart horizontally, and the shadow extends below.
-        void ToolIcon(bool right,int row,int cell,Action action){
-            var hit=layout.MapButton(right,row);var center=hit.center;
-            if(cell<0){
-                const float d=69;
-                Plate("cog",Box(center.x+.575f,center.y-.575f,d,d));
-            }else{
-                int x=right?78:80,y=70+118*cell;
-                var uv=new Rect((x-64)/158f,1-(y+64)/372f,128/158f,116/372f);
-                Pic(right?"Board/right":"Board/left",Box(center.x,center.y+3,64,58),uv:uv);
-            }
-            Zone(hit,action);
-        }
-        ToolIcon(false,0,0,()=>{if(save.CheckIn()){Commit();Notice("Daily gift collected");}else Notice("Already collected today");});
-        ToolIcon(false,1,1,()=>Overlay("chapters"));
-        ToolIcon(false,2,2,()=>Overlay("daily"));
-        ToolIcon(true,0,-1,()=>Go("Settings"));
-        ToolIcon(true,1,0,()=>Overlay("help"));
-        ToolIcon(true,2,2,OpenMap);
+    Material homeWindow;
+    int FirstArc=>Mathf.Clamp(SelectedLevel-2,chapter*24,chapter*24+19);
+    Vector2 ArcPoint(int n){
+        float h=layout.content.height;
+        return new Vector2(195+(n-2)*(layout.content.width-94)/4,layout.Top+h*.686f-(n==2?0:n%2==1?.024f:.065f)*h);
     }
     void DrawMap(){
         if(shelfPreview){DrawBookmark();return;}
         if(sheet=="gate"){DrawPortraitCard(false);return;}
-        float zoomRoad=layout.roadScale,ht=layout.content.height;
-        float top=layout.Top,bottom=layout.Bottom,left=layout.Left,right=layout.Right;
-        if(centerLevel>=0){
-            scroll=GardenPath.Node(centerLevel%24).y*zoomRoad-ht*.46f;
-            centerLevel=-1;
-        }else if(mapScale>0&&(mapScale!=zoomRoad||mapHeight!=ht)){
-            scroll=(scroll+mapHeight*.5f)*zoomRoad/mapScale-ht*.5f;
+        int level=SelectedLevel,who=data.levels[level].fairy;
+        float top=layout.Top,bottom=layout.Bottom,h=layout.content.height;
+        float l=layout.Left,r=layout.Right,w=layout.content.width;
+        Pic("pearlWash"+Theme,layout.screen);
+        // Crop the selected location to a circle, independently of the
+        // full animated figure. Both the crown and feet overhang the frame.
+        float diameter=Mathf.Min(w*.84f,h*.447f),cy=top+h*.366f;
+        var disc=Box(195,cy,diameter,diameter);
+        var shadow=disc;shadow.y+=5;
+        Fill(Grow(shadow,3),Col(0x507596,.06f),diameter/2+3);
+        Fill(shadow,Col(0x507596,.09f),diameter/2);
+        string place=SceneCell(who,true,out var cell);
+        var atlas=Art(place);
+        float ratio=cell.width*atlas.width/(cell.height*atlas.height);
+        float u=cell.width/Mathf.Max(1,ratio),v=cell.height*Mathf.Min(1,ratio);
+        if(!homeWindow){
+            homeWindow=new Material(shader);
+            homeWindow.SetVector("_Shape",new Vector4(.5f,1,0,1));
         }
-        scroll=Mathf.Clamp(scroll,0,layout.maxScroll);
-        mapScale=zoomRoad;mapHeight=ht;
-        var road=new Rect(left,top-scroll,layout.content.width,2065*zoomRoad);
-        RoadBackground(road);
-        int current=MapLevel;
-        for(int n=0;n<24;n++){
-            int l=chapter*24+n;
-            var anchor=GardenPath.Node(n)*zoomRoad;
-            float x=road.x+anchor.x,y=road.y+anchor.y;
-            if(y<top-50||y>bottom-66)continue;
-            bool here=current==l,locked=l>save.cleared;
-            // Fade the pin before its label passes underneath the fixed title
-            // or the play button. Keep the underlying trail continuous.
-            float margin=Mathf.Abs(x-195)<(here?160:97)?64:0;
-            float opacity=Mathf.SmoothStep(0,1,Mathf.Min(y-top-margin+10,bottom-y-(here?130:108))/23);
-            if(opacity<=0)continue;
-            int firstImage=usedImages,firstLabel=usedText;
-            if(here){
-                var bud=Plate("active",Box(x,y-6,96,96));Float(bud,2);
-                float pin=Mathf.Clamp(x,left+83,right-83);
-                var r=Box(pin,y+39,145,30);Plate("pin",Box(pin,y+40,166,52));
-                Txt(Number(l)+" · "+data.people[data.levels[l].fairy].place,r,14);
-            }else{
-                if(locked)Plate("locked",Box(x,y,52,52));
-                else if(l==save.cleared)Icon("bloom",Box(x,y,42,42));
-                else CompanionIcon(data.levels[l].fairy,x,y-5,42);
-                var r=Box(x,y+23,37,18);Plate("tiny",Box(x,y+25,50,36));Txt(Number(l),r,13);
-            }
-            if(opacity<1){
-                for(int i=firstImage;i<usedImages;i++)images[i].color=Fade(images[i].color,images[i].color.a*opacity);
-                for(int i=firstLabel;i<usedText;i++)labels[i].color=Fade(labels[i].color,labels[i].color.a*opacity);
-            }
-            if(opacity>=.5f&&y>=top+26&&y<=bottom-109)
-                Zone(Box(x,y,here?100:48,here?88:52),()=>Gate(l));
+        homeWindow.SetVector("_Crop",new Vector4(cell.center.x-u/2,cell.center.y-v/2,u,v));
+        Pic(place,disc).material=homeWindow;
+        var outfit=data.levels[level].style;
+        if(outfit<0||!save.Available(who,outfit))outfit=save.wearing[who];
+        float heroTop=Mathf.Max(76,h*.083f);
+        float height=Mathf.Min(h*.615f-heroTop,w*1.32f);
+        var portrait=Box(195,top+heroTop+height*.5f,w*.8f,height);
+        PrintFigure(data.Art(who,outfit),who,portrait,!save.Has(who));
+        Zone(portrait,()=>Gate(level));
+        for(int i=0;i<5;i++){
+            int target=FirstArc+i;
+            var p=ArcPoint(i);bool selected=target==level,done=target<save.cleared;
+            float size=selected?Mathf.Min(67,h*.086f):48;
+            var node=Box(p.x,p.y,size,size);
+            if(selected)Fill(Grow(node,5),Fade(White,.54f),size*.5f+5);
+            SoftControl(node,size*.5f,PearlFace);
+            if(done)CompanionIcon(data.levels[target].fairy,p.x,p.y,size-4);
+            else Pearl(target==MapLevel?15:9,Grow(node,target==MapLevel?-8:-12));
+            var tag=Box(p.x,p.y+size*.41f,selected?45:37,selected?27:22);
+            Fill(tag,selected?PearlAccent:PearlFace,tag.height/2);
+            Txt((target+1).ToString(),tag,selected?16:13,selected?White:Ink);
+            Zone(Box(p.x,p.y+5,Mathf.Max(54,size),size+18),()=>{if(target==level)Gate(target);else Browse(target);});
         }
-        float header=layout.MapRow(0);
-        Plate("chapter",Box(195,header,180,60));
-        Txt((chapter+1)+" · "+data.journeys[chapter],Box(195,header,102,27),13);
-        Txt("‹",Box(135,header,23,27),20);Txt("›",Box(255,header,23,27),20);
-        Zone(Box(126,header,48,48),()=>PageMap(-1));Zone(Box(264,header,48,48),()=>PageMap(1));
-        Zone(layout.MapProgress,()=>Overlay("progress"));
-        GardenTools();
-        Footer("dock",bottom-117,117);
-        Plate("action",new Rect(106,bottom-73,178,68));
-        Txt("▶  "+Number(current),Box(195,bottom-39,100,33),16,Col(0x693e21));
-        Zone(Box(195,bottom-56,160,93),()=>Gate(current));
-        if(Partner>=0)CompanionIcon(Partner,69,bottom-43,49);
-        Zone(Box(69,bottom-43,60,56),ShowCompanions);Zone(Box(321,bottom-43,60,56),GoShelf);
-        Sparkles(16);
+        float titleY=top+h*.796f;
+        var stars=Box(253,titleY,100,36);
+        Txt(data.people[who].name,Box(133,titleY,137,47),29,Ink);
+        SoftControl(stars,18,Fade(PearlFace,.96f));
+        Pearl(17,Box(224,titleY,23,23));
+        Txt(save.stars.Skip(chapter*24).Take(24).Sum()+" / 72",Box(266,titleY,63,25),14,Ink);
+        Zone(Grow(stars,6),()=>Overlay("progress"));
+        float head=layout.MapRow(0);
+        var heading=Box(195,head,194,40);
+        SoftControl(heading,20,PearlFace);
+        Txt(L("第"+(chapter+1)+"章  "+ChapterName(chapter),(chapter+1)+" · "+data.journeys[chapter]),Grow(heading,-4),16,Ink);
+        Zone(Grow(heading,4),()=>Overlay("progress"));
+        void Side(bool right,int row,int icon,Action click){
+            var pt=layout.MapButton(right,row).center;PearlButton(icon,pt.x,pt.y,47,click);
+        }
+        Side(false,0,0,()=>{if(save.CheckIn()){Commit();Notice(L("已签到","Daily gift collected"));}else Notice(L("今天已签到","Already collected today"));});
+        Side(false,1,1,()=>Overlay("chapters"));Side(false,2,2,()=>Overlay("daily"));
+        Side(true,0,3,()=>Go("Settings"));Side(true,1,4,()=>Overlay("help"));Side(true,2,5,OpenMap);
+        float bar=bottom-58;
+        SoftControl(Box(195,bar,w-38,75),22,Fade(PearlFace,.79f));
+        if(Partner>=0){CompanionIcon(Partner,69,bar,50);Zone(Box(69,bar,60,60),ShowCompanions);}
+        else PearlButton(15,69,bar,50,ShowCompanions);
+        PearlButton(18,321,bar,50,GoShelf);
+        var action=Box(195,bar,163,55);
+        SoftControl(action,18,PearlAccent);
+        Pearl(level>save.cleared?9:33,Box(146,bar,28,29));
+        Txt(level>save.cleared?L("未解锁","Locked"):L("第 "+(level+1)+" 关","Level "+(level+1)),Box(213,bar,105,32),18,White);
+        Zone(action,()=>Gate(level));
         if(sheet!="")DrawSheet();
     }
     void Replay(){
@@ -322,7 +292,7 @@ public partial class BloomGame {
             for(int i=0;i<12;i++){
                 int j=i;
                 Btn(data.journeys[i],115+i%2*160,253+i/2*67,154,()=>{
-                    if(j<=save.cleared/24){if(shelfPreview)CenterBookmark(j*24);else CenterMap(j*24);Overlay("");}else Notice("Unlock at Level "+Number(j*24));
+                    if(j<=save.cleared/24){CenterMap(j*24);Overlay("");}else Notice("Unlock at Level "+Number(j*24));
                 },chapter==j);
             }
             return;

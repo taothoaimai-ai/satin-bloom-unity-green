@@ -46,26 +46,40 @@ public partial class BloomGame {
     // Use separate character papers as the backdrop, overlaid with the
     // matching painted scenery. Only the visible paper lives in memory.
     Material gardenDepth;
-    void Garden(int who,bool day=false,float shade=.17f){
-        var area=layout.screen;
+    string SceneCell(int who,bool day,out Rect cell){
         int index=Gardens[who];
         if(day){if(who==2)index=8;if(who==18)index=10;if(who==23)index=11;}
         if(route=="Table"&&sheet=="win"&&who==0)index=0;
         int rows=index<12?2:3;
         string key=index<6?"nightGarden":index<12?"dayGarden":index<21?"eastGarden":"westGarden";
+        cell=Grow(Cell(index<12?index%6:(index-12)%9,3,rows),-.004f);
+        return key;
+    }
+    void Garden(int who,bool day=false,float shade=.17f){
+        var area=layout.screen;
+        string key=SceneCell(who,day,out var cell);
         var tex=Art(key);
-        var cell=Cell(index<12?index%6:(index-12)%9,3,rows);
-        float aspect=tex.width*rows/(3f*tex.height);
+        float aspect=tex.width*cell.width/(tex.height*cell.height);
         float height=Mathf.Max(area.height,area.width/aspect);
-        var skyLayer=Pic(key,Box(area.center.x,area.center.y,height*aspect,height),uv:Grow(cell,-.004f));
+        var skyLayer=Pic(key,Box(area.center.x,area.center.y,height*aspect,height),uv:cell);
+        bool onBoard=route=="Table"&&sheet!="win";
+        if(onBoard){
+            if(!peeking){
+                if(!gardenDepth)gardenDepth=new Material(Resources.Load<Shader>("LuinStage"));
+                gardenDepth.SetFloat("_Depth",(layout.board.yMin-area.y)/area.height);
+                float visible=cell.height*area.height/height;
+                gardenDepth.SetVector("_VisibleUV",new Vector4(cell.center.y+visible*.5f,visible,0,0));
+                gardenDepth.SetFloat("_Blur",0);
+                skyLayer.material=gardenDepth;
+            }
+            return;
+        }
         var paper=Art("paper"+who);float ratio=paper.width/(float)paper.height;
         height=Mathf.Max(area.height,area.width/ratio);
         var paperLayer=Pic("paper"+who,Box(area.center.x,area.center.y,height*ratio,height),Fade(White,.32f));
         if(!peeking){
             if(!gardenDepth)gardenDepth=new Material(Resources.Load<Shader>("LuinStage"));
-            bool onBoard=route=="Table"&&sheet!="win";
-            gardenDepth.SetFloat("_Depth",onBoard?(layout.board.yMin-area.y)/area.height:0);
-            gardenDepth.SetFloat("_Blur",onBoard?1.15f:2.05f);
+            gardenDepth.SetFloat("_Depth",0);gardenDepth.SetFloat("_Blur",2.05f);
             skyLayer.material=paperLayer.material=gardenDepth;
         }
         Fill(area,Fade(Deep,shade));
