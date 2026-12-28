@@ -1,0 +1,10 @@
+* -text
+*.cs text eol=lf
+*.shader text eol=lf
+*.md text eol=lf
+*.bytes binary
+*.png filter=lfs diff=lfs merge=lfs -text
+/Assets/Resources/Art/**/*.bytes filter=lfs diff=lfs merge=lfs -text
+*.mp3 binary
+*.ogg binary
+*.ttf binary
