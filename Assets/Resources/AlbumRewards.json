@@ -1,0 +1,1739 @@
+{
+  "full": false,
+  "levels": [
+    {
+      "level": 0,
+      "who": 0,
+      "id": "hero0",
+      "bonus": []
+    },
+    {
+      "level": 1,
+      "who": 1,
+      "id": "hero1",
+      "bonus": []
+    },
+    {
+      "level": 2,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 3,
+      "who": 3,
+      "id": "hero3",
+      "bonus": []
+    },
+    {
+      "level": 4,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 5,
+      "who": 5,
+      "id": "hero5",
+      "bonus": []
+    },
+    {
+      "level": 6,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 7,
+      "who": 7,
+      "id": "hero7",
+      "bonus": []
+    },
+    {
+      "level": 8,
+      "who": 8,
+      "id": "hero8",
+      "bonus": []
+    },
+    {
+      "level": 9,
+      "who": 9,
+      "id": "hero9",
+      "bonus": []
+    },
+    {
+      "level": 10,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 11,
+      "who": 11,
+      "id": "hero11",
+      "bonus": []
+    },
+    {
+      "level": 12,
+      "who": 12,
+      "id": "hero12",
+      "bonus": []
+    },
+    {
+      "level": 13,
+      "who": 13,
+      "id": "hero13",
+      "bonus": []
+    },
+    {
+      "level": 14,
+      "who": 14,
+      "id": "hero14",
+      "bonus": []
+    },
+    {
+      "level": 15,
+      "who": 15,
+      "id": "hero15",
+      "bonus": []
+    },
+    {
+      "level": 16,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 17,
+      "who": 17,
+      "id": "hero17",
+      "bonus": []
+    },
+    {
+      "level": 18,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 19,
+      "who": 19,
+      "id": "hero19",
+      "bonus": []
+    },
+    {
+      "level": 20,
+      "who": 20,
+      "id": "hero20",
+      "bonus": []
+    },
+    {
+      "level": 21,
+      "who": 21,
+      "id": "hero21",
+      "bonus": []
+    },
+    {
+      "level": 22,
+      "who": 22,
+      "id": "hero22",
+      "bonus": []
+    },
+    {
+      "level": 23,
+      "who": 23,
+      "id": "hero23",
+      "bonus": []
+    },
+    {
+      "level": 24,
+      "who": 0,
+      "id": "gala0",
+      "bonus": []
+    },
+    {
+      "level": 25,
+      "who": 1,
+      "id": "gala1",
+      "bonus": []
+    },
+    {
+      "level": 26,
+      "who": 2,
+      "id": "lace2",
+      "bonus": []
+    },
+    {
+      "level": 27,
+      "who": 3,
+      "id": "lace3",
+      "bonus": []
+    },
+    {
+      "level": 28,
+      "who": 4,
+      "id": "lace4",
+      "bonus": []
+    },
+    {
+      "level": 29,
+      "who": 5,
+      "id": "lace5",
+      "bonus": []
+    },
+    {
+      "level": 30,
+      "who": 6,
+      "id": "lace6",
+      "bonus": []
+    },
+    {
+      "level": 31,
+      "who": 24,
+      "id": "hero24",
+      "bonus": []
+    },
+    {
+      "level": 32,
+      "who": 8,
+      "id": "lace8",
+      "bonus": []
+    },
+    {
+      "level": 33,
+      "who": 9,
+      "id": "lace9",
+      "bonus": []
+    },
+    {
+      "level": 34,
+      "who": 10,
+      "id": "lace10",
+      "bonus": []
+    },
+    {
+      "level": 35,
+      "who": 11,
+      "id": "gala11",
+      "bonus": []
+    },
+    {
+      "level": 36,
+      "who": 12,
+      "id": "lace12",
+      "bonus": []
+    },
+    {
+      "level": 37,
+      "who": 13,
+      "id": "lace13",
+      "bonus": []
+    },
+    {
+      "level": 38,
+      "who": 14,
+      "id": "lace14",
+      "bonus": []
+    },
+    {
+      "level": 39,
+      "who": 25,
+      "id": "hero25",
+      "bonus": []
+    },
+    {
+      "level": 40,
+      "who": 16,
+      "id": "lace16",
+      "bonus": []
+    },
+    {
+      "level": 41,
+      "who": 17,
+      "id": "lace17",
+      "bonus": []
+    },
+    {
+      "level": 42,
+      "who": 18,
+      "id": "lace18",
+      "bonus": []
+    },
+    {
+      "level": 43,
+      "who": 19,
+      "id": "lace19",
+      "bonus": []
+    },
+    {
+      "level": 44,
+      "who": 20,
+      "id": "lace20",
+      "bonus": []
+    },
+    {
+      "level": 45,
+      "who": 21,
+      "id": "lace21",
+      "bonus": []
+    },
+    {
+      "level": 46,
+      "who": 22,
+      "id": "lace22",
+      "bonus": []
+    },
+    {
+      "level": 47,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 48,
+      "who": 0,
+      "id": "lace0",
+      "bonus": []
+    },
+    {
+      "level": 49,
+      "who": 1,
+      "id": "lace1",
+      "bonus": []
+    },
+    {
+      "level": 50,
+      "who": 2,
+      "id": "silk2",
+      "bonus": []
+    },
+    {
+      "level": 51,
+      "who": 3,
+      "id": "silk3",
+      "bonus": []
+    },
+    {
+      "level": 52,
+      "who": 4,
+      "id": "silk4",
+      "bonus": []
+    },
+    {
+      "level": 53,
+      "who": 5,
+      "id": "silk5",
+      "bonus": []
+    },
+    {
+      "level": 54,
+      "who": 24,
+      "id": "lace24",
+      "bonus": [
+        "Lyra-Pick13"
+      ]
+    },
+    {
+      "level": 55,
+      "who": 7,
+      "id": "lace7",
+      "bonus": []
+    },
+    {
+      "level": 56,
+      "who": 8,
+      "id": "silk8",
+      "bonus": []
+    },
+    {
+      "level": 57,
+      "who": 9,
+      "id": "silk9",
+      "bonus": []
+    },
+    {
+      "level": 58,
+      "who": 10,
+      "id": "silk10",
+      "bonus": []
+    },
+    {
+      "level": 59,
+      "who": 11,
+      "id": "lace11",
+      "bonus": []
+    },
+    {
+      "level": 60,
+      "who": 12,
+      "id": "silk12",
+      "bonus": []
+    },
+    {
+      "level": 61,
+      "who": 13,
+      "id": "silk13",
+      "bonus": []
+    },
+    {
+      "level": 62,
+      "who": 25,
+      "id": "lace25",
+      "bonus": []
+    },
+    {
+      "level": 63,
+      "who": 15,
+      "id": "lace15",
+      "bonus": []
+    },
+    {
+      "level": 64,
+      "who": 16,
+      "id": "silk16",
+      "bonus": []
+    },
+    {
+      "level": 65,
+      "who": 17,
+      "id": "silk17",
+      "bonus": []
+    },
+    {
+      "level": 66,
+      "who": 18,
+      "id": "silk18",
+      "bonus": []
+    },
+    {
+      "level": 67,
+      "who": 19,
+      "id": "silk19",
+      "bonus": []
+    },
+    {
+      "level": 68,
+      "who": 20,
+      "id": "silk20",
+      "bonus": []
+    },
+    {
+      "level": 69,
+      "who": 21,
+      "id": "silk21",
+      "bonus": []
+    },
+    {
+      "level": 70,
+      "who": 26,
+      "id": "lace26",
+      "bonus": []
+    },
+    {
+      "level": 71,
+      "who": 23,
+      "id": "lace23",
+      "bonus": []
+    },
+    {
+      "level": 72,
+      "who": 0,
+      "id": "silk0",
+      "bonus": []
+    },
+    {
+      "level": 73,
+      "who": 1,
+      "id": "silk1",
+      "bonus": []
+    },
+    {
+      "level": 74,
+      "who": 2,
+      "id": "Yunlan-Pick04",
+      "bonus": []
+    },
+    {
+      "level": 75,
+      "who": 3,
+      "id": "Luz-Pick06",
+      "bonus": []
+    },
+    {
+      "level": 76,
+      "who": 4,
+      "id": "Mio-Pick05",
+      "bonus": []
+    },
+    {
+      "level": 77,
+      "who": 24,
+      "id": "silk24",
+      "bonus": []
+    },
+    {
+      "level": 78,
+      "who": 6,
+      "id": "silk6",
+      "bonus": []
+    },
+    {
+      "level": 79,
+      "who": 7,
+      "id": "silk7",
+      "bonus": []
+    },
+    {
+      "level": 80,
+      "who": 8,
+      "id": "Shanti-Pick03",
+      "bonus": []
+    },
+    {
+      "level": 81,
+      "who": 9,
+      "id": "Milu-Pick07",
+      "bonus": []
+    },
+    {
+      "level": 82,
+      "who": 10,
+      "id": "Nira-Pick03",
+      "bonus": []
+    },
+    {
+      "level": 83,
+      "who": 11,
+      "id": "silk11",
+      "bonus": []
+    },
+    {
+      "level": 84,
+      "who": 12,
+      "id": "Yasmin-Pick02",
+      "bonus": []
+    },
+    {
+      "level": 85,
+      "who": 25,
+      "id": "silk25",
+      "bonus": []
+    },
+    {
+      "level": 86,
+      "who": 14,
+      "id": "silk14",
+      "bonus": []
+    },
+    {
+      "level": 87,
+      "who": 15,
+      "id": "silk15",
+      "bonus": []
+    },
+    {
+      "level": 88,
+      "who": 16,
+      "id": "Vesper-Pick03",
+      "bonus": []
+    },
+    {
+      "level": 89,
+      "who": 17,
+      "id": "Ren-Pick05",
+      "bonus": []
+    },
+    {
+      "level": 90,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 91,
+      "who": 19,
+      "id": "Ruby-Pick09",
+      "bonus": []
+    },
+    {
+      "level": 92,
+      "who": 20,
+      "id": "Zora-Pick06",
+      "bonus": []
+    },
+    {
+      "level": 93,
+      "who": 26,
+      "id": "silk26",
+      "bonus": []
+    },
+    {
+      "level": 94,
+      "who": 22,
+      "id": "silk22",
+      "bonus": []
+    },
+    {
+      "level": 95,
+      "who": 23,
+      "id": "silk23",
+      "bonus": []
+    },
+    {
+      "level": 96,
+      "who": 0,
+      "id": "Rosa-Pick02",
+      "bonus": [
+        "look0"
+      ]
+    },
+    {
+      "level": 97,
+      "who": 1,
+      "id": "Amara-Pick04",
+      "bonus": [
+        "look1"
+      ]
+    },
+    {
+      "level": 98,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 99,
+      "who": 3,
+      "id": "Luz-Pick07",
+      "bonus": []
+    },
+    {
+      "level": 100,
+      "who": 24,
+      "id": "Lyra-Pick04",
+      "bonus": []
+    },
+    {
+      "level": 101,
+      "who": 5,
+      "id": "Selene-Pick02",
+      "bonus": []
+    },
+    {
+      "level": 102,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 103,
+      "who": 7,
+      "id": "Lila-Pick01",
+      "bonus": []
+    },
+    {
+      "level": 104,
+      "who": 8,
+      "id": "Shanti-Pick04",
+      "bonus": []
+    },
+    {
+      "level": 105,
+      "who": 9,
+      "id": "Milu-Pick08",
+      "bonus": []
+    },
+    {
+      "level": 106,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 107,
+      "who": 11,
+      "id": "Freya-Pick07",
+      "bonus": []
+    },
+    {
+      "level": 108,
+      "who": 25,
+      "id": "Calia-Pick09",
+      "bonus": []
+    },
+    {
+      "level": 109,
+      "who": 13,
+      "id": "Viola-Pick04",
+      "bonus": []
+    },
+    {
+      "level": 110,
+      "who": 14,
+      "id": "Ember-Pick01",
+      "bonus": []
+    },
+    {
+      "level": 111,
+      "who": 15,
+      "id": "Iris-Pick04",
+      "bonus": []
+    },
+    {
+      "level": 112,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 113,
+      "who": 17,
+      "id": "Ren-Pick07",
+      "bonus": []
+    },
+    {
+      "level": 114,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 115,
+      "who": 19,
+      "id": "Ruby-Pick11",
+      "bonus": []
+    },
+    {
+      "level": 116,
+      "who": 26,
+      "id": "Ondine-Pick03",
+      "bonus": []
+    },
+    {
+      "level": 117,
+      "who": 21,
+      "id": "Aurelia-Pick02",
+      "bonus": []
+    },
+    {
+      "level": 118,
+      "who": 22,
+      "id": "Neve-Pick23",
+      "bonus": []
+    },
+    {
+      "level": 119,
+      "who": 23,
+      "id": "Dahlia-Pick05",
+      "bonus": []
+    },
+    {
+      "level": 120,
+      "who": 0,
+      "id": "Rosa-Pick04",
+      "bonus": []
+    },
+    {
+      "level": 121,
+      "who": 1,
+      "id": "Amara-Pick05",
+      "bonus": []
+    },
+    {
+      "level": 122,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 123,
+      "who": 24,
+      "id": "Lyra-Pick05",
+      "bonus": []
+    },
+    {
+      "level": 124,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 125,
+      "who": 5,
+      "id": "Selene-Pick03",
+      "bonus": []
+    },
+    {
+      "level": 126,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 127,
+      "who": 7,
+      "id": "Lila-Pick02",
+      "bonus": []
+    },
+    {
+      "level": 128,
+      "who": 8,
+      "id": "Shanti-Pick05",
+      "bonus": []
+    },
+    {
+      "level": 129,
+      "who": 9,
+      "id": "Milu-Pick09",
+      "bonus": []
+    },
+    {
+      "level": 130,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 131,
+      "who": 25,
+      "id": "Calia-Pick11",
+      "bonus": []
+    },
+    {
+      "level": 132,
+      "who": 12,
+      "id": "Yasmin-Pick03",
+      "bonus": []
+    },
+    {
+      "level": 133,
+      "who": 13,
+      "id": "hero13",
+      "bonus": []
+    },
+    {
+      "level": 134,
+      "who": 14,
+      "id": "hero14",
+      "bonus": []
+    },
+    {
+      "level": 135,
+      "who": 15,
+      "id": "hero15",
+      "bonus": []
+    },
+    {
+      "level": 136,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 137,
+      "who": 17,
+      "id": "hero17",
+      "bonus": []
+    },
+    {
+      "level": 138,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 139,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 140,
+      "who": 20,
+      "id": "Zora-Pick08",
+      "bonus": []
+    },
+    {
+      "level": 141,
+      "who": 21,
+      "id": "hero21",
+      "bonus": []
+    },
+    {
+      "level": 142,
+      "who": 22,
+      "id": "Neve-Pick26",
+      "bonus": []
+    },
+    {
+      "level": 143,
+      "who": 23,
+      "id": "Dahlia-Pick07",
+      "bonus": []
+    },
+    {
+      "level": 144,
+      "who": 0,
+      "id": "hero0",
+      "bonus": []
+    },
+    {
+      "level": 145,
+      "who": 1,
+      "id": "Amara-Pick06",
+      "bonus": []
+    },
+    {
+      "level": 146,
+      "who": 24,
+      "id": "Lyra-Pick07",
+      "bonus": []
+    },
+    {
+      "level": 147,
+      "who": 3,
+      "id": "hero3",
+      "bonus": []
+    },
+    {
+      "level": 148,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 149,
+      "who": 5,
+      "id": "Selene-Pick05",
+      "bonus": []
+    },
+    {
+      "level": 150,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 151,
+      "who": 7,
+      "id": "hero7",
+      "bonus": []
+    },
+    {
+      "level": 152,
+      "who": 8,
+      "id": "hero8",
+      "bonus": []
+    },
+    {
+      "level": 153,
+      "who": 9,
+      "id": "hero9",
+      "bonus": []
+    },
+    {
+      "level": 154,
+      "who": 25,
+      "id": "Calia-Pick14",
+      "bonus": []
+    },
+    {
+      "level": 155,
+      "who": 11,
+      "id": "Freya-Pick08",
+      "bonus": []
+    },
+    {
+      "level": 156,
+      "who": 12,
+      "id": "Yasmin-Pick04",
+      "bonus": []
+    },
+    {
+      "level": 157,
+      "who": 13,
+      "id": "hero13",
+      "bonus": []
+    },
+    {
+      "level": 158,
+      "who": 14,
+      "id": "hero14",
+      "bonus": []
+    },
+    {
+      "level": 159,
+      "who": 15,
+      "id": "hero15",
+      "bonus": []
+    },
+    {
+      "level": 160,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 161,
+      "who": 17,
+      "id": "hero17",
+      "bonus": []
+    },
+    {
+      "level": 162,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 163,
+      "who": 19,
+      "id": "Ruby-Pick12",
+      "bonus": []
+    },
+    {
+      "level": 164,
+      "who": 20,
+      "id": "hero20",
+      "bonus": []
+    },
+    {
+      "level": 165,
+      "who": 21,
+      "id": "hero21",
+      "bonus": []
+    },
+    {
+      "level": 166,
+      "who": 22,
+      "id": "hero22",
+      "bonus": []
+    },
+    {
+      "level": 167,
+      "who": 23,
+      "id": "Dahlia-Pick08",
+      "bonus": []
+    },
+    {
+      "level": 168,
+      "who": 0,
+      "id": "hero0",
+      "bonus": []
+    },
+    {
+      "level": 169,
+      "who": 24,
+      "id": "Lyra-Pick08",
+      "bonus": []
+    },
+    {
+      "level": 170,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 171,
+      "who": 3,
+      "id": "hero3",
+      "bonus": []
+    },
+    {
+      "level": 172,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 173,
+      "who": 5,
+      "id": "hero5",
+      "bonus": []
+    },
+    {
+      "level": 174,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 175,
+      "who": 7,
+      "id": "hero7",
+      "bonus": []
+    },
+    {
+      "level": 176,
+      "who": 8,
+      "id": "hero8",
+      "bonus": []
+    },
+    {
+      "level": 177,
+      "who": 25,
+      "id": "Calia-Pick15",
+      "bonus": []
+    },
+    {
+      "level": 178,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 179,
+      "who": 11,
+      "id": "hero11",
+      "bonus": []
+    },
+    {
+      "level": 180,
+      "who": 12,
+      "id": "hero12",
+      "bonus": []
+    },
+    {
+      "level": 181,
+      "who": 13,
+      "id": "hero13",
+      "bonus": []
+    },
+    {
+      "level": 182,
+      "who": 14,
+      "id": "hero14",
+      "bonus": []
+    },
+    {
+      "level": 183,
+      "who": 15,
+      "id": "hero15",
+      "bonus": []
+    },
+    {
+      "level": 184,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 185,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 186,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 187,
+      "who": 19,
+      "id": "Ruby-Pick13",
+      "bonus": []
+    },
+    {
+      "level": 188,
+      "who": 20,
+      "id": "hero20",
+      "bonus": []
+    },
+    {
+      "level": 189,
+      "who": 21,
+      "id": "hero21",
+      "bonus": []
+    },
+    {
+      "level": 190,
+      "who": 22,
+      "id": "hero22",
+      "bonus": []
+    },
+    {
+      "level": 191,
+      "who": 23,
+      "id": "Dahlia-Pick09",
+      "bonus": []
+    },
+    {
+      "level": 192,
+      "who": 24,
+      "id": "Lyra-Pick09",
+      "bonus": []
+    },
+    {
+      "level": 193,
+      "who": 1,
+      "id": "hero1",
+      "bonus": []
+    },
+    {
+      "level": 194,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 195,
+      "who": 3,
+      "id": "hero3",
+      "bonus": []
+    },
+    {
+      "level": 196,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 197,
+      "who": 5,
+      "id": "hero5",
+      "bonus": []
+    },
+    {
+      "level": 198,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 199,
+      "who": 7,
+      "id": "hero7",
+      "bonus": []
+    },
+    {
+      "level": 200,
+      "who": 25,
+      "id": "Calia-Pick16",
+      "bonus": []
+    },
+    {
+      "level": 201,
+      "who": 9,
+      "id": "hero9",
+      "bonus": []
+    },
+    {
+      "level": 202,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 203,
+      "who": 11,
+      "id": "hero11",
+      "bonus": []
+    },
+    {
+      "level": 204,
+      "who": 12,
+      "id": "hero12",
+      "bonus": []
+    },
+    {
+      "level": 205,
+      "who": 13,
+      "id": "hero13",
+      "bonus": []
+    },
+    {
+      "level": 206,
+      "who": 14,
+      "id": "hero14",
+      "bonus": []
+    },
+    {
+      "level": 207,
+      "who": 15,
+      "id": "hero15",
+      "bonus": []
+    },
+    {
+      "level": 208,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 209,
+      "who": 17,
+      "id": "hero17",
+      "bonus": []
+    },
+    {
+      "level": 210,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 211,
+      "who": 19,
+      "id": "hero19",
+      "bonus": []
+    },
+    {
+      "level": 212,
+      "who": 20,
+      "id": "hero20",
+      "bonus": []
+    },
+    {
+      "level": 213,
+      "who": 21,
+      "id": "hero21",
+      "bonus": []
+    },
+    {
+      "level": 214,
+      "who": 22,
+      "id": "hero22",
+      "bonus": []
+    },
+    {
+      "level": 215,
+      "who": 23,
+      "id": "hero23",
+      "bonus": []
+    },
+    {
+      "level": 216,
+      "who": 0,
+      "id": "hero0",
+      "bonus": []
+    },
+    {
+      "level": 217,
+      "who": 1,
+      "id": "hero1",
+      "bonus": []
+    },
+    {
+      "level": 218,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 219,
+      "who": 3,
+      "id": "hero3",
+      "bonus": []
+    },
+    {
+      "level": 220,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 221,
+      "who": 5,
+      "id": "hero5",
+      "bonus": []
+    },
+    {
+      "level": 222,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 223,
+      "who": 24,
+      "id": "Lyra-Pick10",
+      "bonus": []
+    },
+    {
+      "level": 224,
+      "who": 8,
+      "id": "hero8",
+      "bonus": []
+    },
+    {
+      "level": 225,
+      "who": 9,
+      "id": "hero9",
+      "bonus": []
+    },
+    {
+      "level": 226,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 227,
+      "who": 11,
+      "id": "hero11",
+      "bonus": []
+    },
+    {
+      "level": 228,
+      "who": 12,
+      "id": "hero12",
+      "bonus": []
+    },
+    {
+      "level": 229,
+      "who": 13,
+      "id": "hero13",
+      "bonus": []
+    },
+    {
+      "level": 230,
+      "who": 14,
+      "id": "hero14",
+      "bonus": []
+    },
+    {
+      "level": 231,
+      "who": 25,
+      "id": "hero25",
+      "bonus": []
+    },
+    {
+      "level": 232,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 233,
+      "who": 17,
+      "id": "hero17",
+      "bonus": []
+    },
+    {
+      "level": 234,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 235,
+      "who": 19,
+      "id": "hero19",
+      "bonus": []
+    },
+    {
+      "level": 236,
+      "who": 20,
+      "id": "hero20",
+      "bonus": []
+    },
+    {
+      "level": 237,
+      "who": 21,
+      "id": "hero21",
+      "bonus": []
+    },
+    {
+      "level": 238,
+      "who": 22,
+      "id": "hero22",
+      "bonus": []
+    },
+    {
+      "level": 239,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 240,
+      "who": 0,
+      "id": "hero0",
+      "bonus": []
+    },
+    {
+      "level": 241,
+      "who": 1,
+      "id": "hero1",
+      "bonus": []
+    },
+    {
+      "level": 242,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 243,
+      "who": 3,
+      "id": "hero3",
+      "bonus": []
+    },
+    {
+      "level": 244,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 245,
+      "who": 5,
+      "id": "hero5",
+      "bonus": []
+    },
+    {
+      "level": 246,
+      "who": 24,
+      "id": "Lyra-Pick11",
+      "bonus": []
+    },
+    {
+      "level": 247,
+      "who": 7,
+      "id": "hero7",
+      "bonus": []
+    },
+    {
+      "level": 248,
+      "who": 8,
+      "id": "hero8",
+      "bonus": []
+    },
+    {
+      "level": 249,
+      "who": 9,
+      "id": "hero9",
+      "bonus": []
+    },
+    {
+      "level": 250,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 251,
+      "who": 11,
+      "id": "hero11",
+      "bonus": []
+    },
+    {
+      "level": 252,
+      "who": 12,
+      "id": "hero12",
+      "bonus": []
+    },
+    {
+      "level": 253,
+      "who": 13,
+      "id": "hero13",
+      "bonus": []
+    },
+    {
+      "level": 254,
+      "who": 25,
+      "id": "hero25",
+      "bonus": []
+    },
+    {
+      "level": 255,
+      "who": 15,
+      "id": "hero15",
+      "bonus": []
+    },
+    {
+      "level": 256,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 257,
+      "who": 17,
+      "id": "hero17",
+      "bonus": []
+    },
+    {
+      "level": 258,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 259,
+      "who": 19,
+      "id": "hero19",
+      "bonus": []
+    },
+    {
+      "level": 260,
+      "who": 20,
+      "id": "hero20",
+      "bonus": []
+    },
+    {
+      "level": 261,
+      "who": 21,
+      "id": "hero21",
+      "bonus": []
+    },
+    {
+      "level": 262,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 263,
+      "who": 23,
+      "id": "hero23",
+      "bonus": []
+    },
+    {
+      "level": 264,
+      "who": 0,
+      "id": "hero0",
+      "bonus": []
+    },
+    {
+      "level": 265,
+      "who": 1,
+      "id": "hero1",
+      "bonus": []
+    },
+    {
+      "level": 266,
+      "who": 2,
+      "id": "hero2",
+      "bonus": []
+    },
+    {
+      "level": 267,
+      "who": 3,
+      "id": "hero3",
+      "bonus": []
+    },
+    {
+      "level": 268,
+      "who": 4,
+      "id": "hero4",
+      "bonus": []
+    },
+    {
+      "level": 269,
+      "who": 24,
+      "id": "Lyra-Pick12",
+      "bonus": []
+    },
+    {
+      "level": 270,
+      "who": 6,
+      "id": "hero6",
+      "bonus": []
+    },
+    {
+      "level": 271,
+      "who": 7,
+      "id": "hero7",
+      "bonus": []
+    },
+    {
+      "level": 272,
+      "who": 8,
+      "id": "hero8",
+      "bonus": []
+    },
+    {
+      "level": 273,
+      "who": 9,
+      "id": "hero9",
+      "bonus": []
+    },
+    {
+      "level": 274,
+      "who": 10,
+      "id": "hero10",
+      "bonus": []
+    },
+    {
+      "level": 275,
+      "who": 11,
+      "id": "hero11",
+      "bonus": []
+    },
+    {
+      "level": 276,
+      "who": 12,
+      "id": "hero12",
+      "bonus": []
+    },
+    {
+      "level": 277,
+      "who": 25,
+      "id": "hero25",
+      "bonus": []
+    },
+    {
+      "level": 278,
+      "who": 14,
+      "id": "hero14",
+      "bonus": []
+    },
+    {
+      "level": 279,
+      "who": 15,
+      "id": "hero15",
+      "bonus": []
+    },
+    {
+      "level": 280,
+      "who": 16,
+      "id": "hero16",
+      "bonus": []
+    },
+    {
+      "level": 281,
+      "who": 17,
+      "id": "hero17",
+      "bonus": []
+    },
+    {
+      "level": 282,
+      "who": 18,
+      "id": "hero18",
+      "bonus": []
+    },
+    {
+      "level": 283,
+      "who": 19,
+      "id": "hero19",
+      "bonus": []
+    },
+    {
+      "level": 284,
+      "who": 20,
+      "id": "hero20",
+      "bonus": []
+    },
+    {
+      "level": 285,
+      "who": 26,
+      "id": "hero26",
+      "bonus": []
+    },
+    {
+      "level": 286,
+      "who": 22,
+      "id": "hero22",
+      "bonus": []
+    },
+    {
+      "level": 287,
+      "who": 23,
+      "id": "hero23",
+      "bonus": []
+    }
+  ]
+}

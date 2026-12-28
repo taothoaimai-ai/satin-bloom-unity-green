@@ -1,0 +1,7 @@
+Satin Bloom by DugaXazy Gamez works offline. It has no accounts, ads or analytics. The game does not send us your data, sell it or share it with others.
+
+To resume play, the game saves progress, scores, challenge dates, preferences, favorites and album covers on your device. Portraits come with the game.
+
+To delete local saves, uninstall the game or open Android Settings > Apps > Satin Bloom > Storage > Clear data. This resets progress. Manage any system backups separately.
+
+Opening the online policy sends a web request to our host, Cloudflare. If you email us, we use your address and message to reply. For privacy questions or to delete support emails, contact us below.

@@ -1,0 +1,201 @@
+// [INPUT]: 已解锁的同行、技能与服装插画、四格牌局、激励回调。
+// [OUTPUT]: 地图与牌局等比头像、同行选择、技能预览、施放和补充。
+// [POS]: 地图和牌桌共用花灵界面。动画播放期间不接受牌桌输入。
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SatinBloom {
+public partial class BloomGame {
+    int partnerPage,actor;
+    float spellEnd,spellStart;
+    bool previewSpell;
+    int[] targets=Array.Empty<int>();
+    int Partner=>save.Has(save.partner)?save.partner:save.Has(0)?0:-1;
+    bool SkillAvailable=>Partner>=0&&play!=null&&play.FourSlotRound&&!play.done;
+    string SkillArt(int id)=>data.Art(id,save.wearing[id],true);
+    string SkillDescription(int id){
+        var power=data.people[id].power;
+        string effect=id==5?L("清除同一图案的全部牌","Clear one tile type"):id==11?L("清除槽内图案的配对，空槽时消除 2 对","Match all stored types, or 2 pairs with an empty tray"):L("消除 "+power[0]+" 对牌","Clear "+power[0]+" pairs");
+        if(power[1]+power[2]+power[3]>0)effect+=L("\n本局看视频额外获得","\nVideo bonus · ");
+        if(power[1]>0)effect+=L(" 提示"," Hint")+" +"+power[1];
+        if(power[2]>0)effect+=L(" 撤销"," Undo")+" +"+power[2];
+        if(power[3]>0)effect+=L(" 洗牌"," Shuffle")+" +"+power[3];
+        return effect;
+    }
+    readonly Dictionary<int,Material> portraitsById=new Dictionary<int,Material>();
+    // The original miniatures contain full figures. Crop in source pixels
+    // around the authored face position before mapping to a circular frame.
+    Vector4 PortraitCrop(int id,Texture2D texture){
+        var face=data.poses[id].points;
+        float side=Mathf.Min(texture.width,texture.height*.245f);
+        float w=side/texture.width,h=side/texture.height;
+        float u=Mathf.Clamp(face[0]*.01f-w*.5f,0,1-w);
+        float v=Mathf.Clamp(1-face[1]*.01f-h*.56f,0,1-h);
+        return new Vector4(u,v,w,h);
+    }
+    void CompanionIcon(int id,float x,float y,float d,bool ready=true,bool refill=false){
+        var circle=Box(x,y,d,d);
+        Fill(Grow(circle,2),ready?Gold:refill?Col(0x77e3d9):Col(0x76909a),d*.5f+2);
+        Fill(circle,Deep,d*.5f,true);
+        var image=Pic("mini"+id,Grow(circle,-1),ready?White:Col(0x88969d));
+        if(!portraitsById.TryGetValue(id,out var mask)){
+            mask=new Material(shader);
+            mask.SetVector("_Shape",new Vector4(.5f,1,0,1));
+            mask.SetVector("_Crop",PortraitCrop(id,(Texture2D)image.texture));
+            portraitsById.Add(id,mask);
+        }
+        image.material=mask;
+    }
+    void SpellButton(){
+        var r=layout.SpellButton;var center=r.center;
+        bool ready=!play.cast;
+        bool refill=!ready&&CanOffer(VideoPlacement.SkillRefill);
+        CompanionIcon(Partner,center.x,center.y,53,ready,refill);
+        Zone(r,()=>{
+            if(moving||sheet!=""||play.done)return;
+            if(!play.cast)StartSpell(Partner,false);
+            else if(CanOffer(VideoPlacement.SkillRefill)){partnerPage=Partner;notice="";Overlay("refill");}
+            else Notice(L("本局已使用","Already used this round."));
+        },"cast");
+    }
+    void ShowCompanions(){
+        if(moving)return;
+        partnerPage=Math.Max(0,Partner);Overlay("companions");
+    }
+    void TurnCompanion(int delta){
+        partnerPage=(partnerPage+data.people.Length+delta)%data.people.Length;dirty=true;
+    }
+    void SkillPainting(int who,Rect box){
+        var key=SkillArt(who);var tex=Art(key);
+        float aspect=tex.width/(float)tex.height;
+        Fill(Grow(box,1.5f),Gold,19);
+        if(aspect<1)Pic("paper"+who,box,White,18);
+        Pic(key,Fit(box,aspect),White,aspect<1?0:18);
+    }
+    void CompanionSheet(){
+        bool refill=sheet=="refill";
+        int who=partnerPage;
+        var p=data.people[who];
+        Fill(layout.screen,Fade(Deep,.87f));
+        float h=Mathf.Min(554,layout.content.height-62);
+        float y=422-h*.5f;
+        Panel(Box(195,422,356,h));
+        Label(refill?L("恢复技能","Recharge"):L("同行花灵","Companions"),y+33,21,Gold);
+        Btn("×",340,y+33,42,()=>Overlay(""),false,38);
+        SkillPainting(who,Box(195,y+169,318,212));
+        Label(p.name+"  ·  "+p.spell,y+302,18,Gold);
+        Txt(SkillDescription(who),Box(195,y+350,305,65),16,Cream,false);
+        if(refill){
+            bool ready=CanOffer(VideoPlacement.SkillRefill);
+            int left=Math.Max(0,Math.Min(3-save.refills,8-save.rewards));
+            Label(ready?L("恢复 1 次，今日还可补充 "+left+" 次","+1 cast  ·  "+left+" left today"):L("视频暂不可用","Video unavailable"),y+410,16);
+            Btn(L("返回","Back"),109,y+488,127,()=>Overlay(""));
+            Btn(L("看视频补充","Watch video"),267,y+488,166,ready?(Action)(()=>Watch(VideoPlacement.SkillRefill)):null,true);
+            return;
+        }
+        bool owned=save.Has(who),active=who==Partner;
+        Btn("‹",66,y+413,55,()=>TurnCompanion(-1));
+        Btn("›",324,y+413,55,()=>TurnCompanion(1));
+        Label(owned?(who+1)+" / "+data.people.Length:L("通关第 "+(p.unlock+1)+" 关解锁","Clear level "+(p.unlock+1)),y+413,15);
+        Btn(L("预览","Preview"),111,y+488,146,()=>StartSpell(who,true));
+        Btn(active?L("同行中","Equipped"):owned?L("设为同行","Equip"):L("未解锁","Locked"),277,y+488,146,
+            !owned||active?null:(Action)(()=>{save.partner=who;Commit();Overlay("");}),true);
+    }
+    void StartSpell(int id,bool preview){
+        if(moving||videoFlow.Busy||sheet=="casting")return;
+        if(!preview&&(!SkillAvailable||play.cast||play.Lost||play.Won||sheet!=""))return;
+        actor=id;previewSpell=preview;
+        targets=preview?Array.Empty<int>():play.SpellTargets(id,data.people[id].power[0]);
+        if(!preview&&targets.Length==0)return;
+        Art(SkillArt(id));
+        CancelTouch();moving=true;notice="";sheet="casting";dirty=true;
+        spellStart=Time.unscaledTime;
+        spellEnd=spellStart+(save.motion?(preview?2.75f:1.90f):preview?2.75f:.3f);
+        if(save.sound){
+            voice.Stop();voice.clip=Resources.Load<AudioClip>("Voices/v"+id+"_1");
+            if(voice.clip)voice.Play();
+            var chime=Resources.Load<AudioClip>("Sound/impactGlass_light_003");
+            if(chime)fx.PlayOneShot(chime,.48f);
+        }
+    }
+    void FinishSpell(){
+        if(sheet!="casting")return;
+        CancelTouch();sheet=previewSpell?"companions":"";moving=false;dirty=true;
+        if(previewSpell)return;
+        int pairs=play.ApplySpell(actor,data.people[actor].power);
+        if(pairs<=0)return;
+        selected=queued=-1;marks.Clear();lastCombo=-10;
+        Settle(pairs);Positions();
+        if(play.done||play.Lost)sheet=play.done?"win":"lost";
+        if(play.done&&save.sound)StartCoroutine(Award());
+    }
+    static readonly int[] SpellTints={
+        0xfe668e,0xffd765,0xdda5ff,0xff59d7,0x82fff2,0xff4966,0xc8edff,0xffe993,0xff9a42,
+        0xa6ffca,0x52eaff,0xdbeeff,0xffbd73,0xd6a2ff,0xff874a,0xb2edff,0xfabbf7,0x8affe3,
+        0x8adfff,0xff9aaf,0x9edcff,0xffd978,0xbee5ff,0xd495ff,0xb4d6ff,0xff8c71,0xbffbf3};
+    void DrawSpell(){
+        int who=actor;
+        var p=data.people[who];var accent=Col(SpellTints[who]);
+        float h=layout.content.height,w=layout.content.width;
+        float y=layout.Top+h*.395f,width=Mathf.Min(w-16,h*.57f);
+        var box=Box(195,y,width,width*2/3);
+        var shade=Fill(layout.screen,Fade(Deep,.89f));
+        float Phase(float t)=>Mathf.Clamp01((t-spellStart)/(spellEnd-spellStart));
+        if(save.motion){
+            anim.Add(t=>shade.color=Fade(Deep,.88f*(1-Mathf.SmoothStep(0,1,(Phase(t)-.7f)/.28f))));
+            for(int k=0;k<18;k++){
+                int n=k;
+                var petal=Pic("tile"+p.tiles[0],Box(195,y,14+n%4*2,14+n%4*2));
+                anim.Add(t=>{
+                    float u=Phase(t);float a=n*2.4f+u*(n%2==0?1.2f:-1.2f);
+                    float radius=width*(.18f+.47f*Mathf.Sin(u*Mathf.PI*.82f)+n%5*.034f);
+                    petal.rectTransform.anchoredPosition=new Vector2(195+Mathf.Cos(a)*radius,-y+Mathf.Sin(a)*radius);
+                    petal.rectTransform.localRotation=Quaternion.Euler(0,0,a*81);
+                    petal.color=Fade(White,.78f*Mathf.Sin(u*Mathf.PI));
+                });
+            }
+        }
+        int pictureStart=usedImages;
+        SkillPainting(who,box);
+        float textY=box.yMax+29;
+        Label(p.name,textY,17,Gold);
+        Label(p.spell,textY+36,27,Cream);
+        Txt(SkillDescription(who),Box(195,textY+83,338,56),16,Cream,false);
+        if(save.motion){
+            void Reveal(Graphic g,bool photo){
+                var initial=g.color;var rt=g.rectTransform;
+                var start=rt.anchoredPosition;var baseSize=rt.localScale;
+                anim.Add(t=>{
+                    float u=Phase(t),enter=Mathf.SmoothStep(0,1,u/.155f);
+                    float fade=Mathf.SmoothStep(0,1,(u-.68f)/.20f);
+                    rt.anchoredPosition=start+new Vector2((1-enter)*(photo?-26:20),fade*17);
+                    rt.localScale=baseSize*(photo?.972f+.028f*enter:1);
+                    g.color=Fade(initial,initial.a*enter*(1-fade));
+                });
+            }
+            for(int k=pictureStart;k<usedImages;k++)Reveal(images[k],true);
+            for(int k=usedText-3;k<usedText;k++)Reveal(labels[k],false);
+            foreach(int id in targets){
+                int slot=play.board.tray.IndexOf(id);
+                var target=slot<0?cells[id].center:Slot(slot).center;
+                var ray=Fill(Box(195,y,14,14),accent,7);
+                var mark=Pic("tile"+p.tiles[0],Box(195,y,22,22));
+                anim.Add(t=>{
+                    float u=Mathf.SmoothStep(0,1,(Phase(t)-.69f)/.26f);
+                    var point=Vector2.Lerp(new Vector2(195,y),target,u);
+                    point.x+=Mathf.Sign(target.x-195)*32*Mathf.Sin(u*Mathf.PI);
+                    mark.rectTransform.anchoredPosition=ray.rectTransform.anchoredPosition=new Vector2(point.x,-point.y);
+                    mark.color=Fade(White,Mathf.Clamp01(u*6));
+                    ray.color=Fade(accent,.75f*Mathf.Sin(u*Mathf.PI));
+                    ray.rectTransform.localScale=Vector3.one*(1+2.7f*u);
+                });
+            }
+        }
+        Btn(L("跳过","Skip"),layout.Right-49,layout.Top+32,76,FinishSpell,false,37);
+    }
+}
+}

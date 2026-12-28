@@ -1,0 +1,415 @@
+// [INPUT]: 四格棋盘和测试输入。
+// [OUTPUT]: 教学、技能、地图分层、侧栏点击与等比头像检查。
+// [POS]: 游戏运行时中的InspectSlots。
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+using System;
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+
+namespace SatinBloom {
+public partial class BloomGame {
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+    // Only used by the isolated -bloomQa player. No test provider ships on Android.
+    sealed class InspectVideo : IRewardedVideo {
+        public Action<VideoResult> result;
+        public bool Ready(VideoPlacement spot)=>true;
+        public void Show(VideoPlacement spot,Action<VideoResult> finished)=>result=finished;
+    }
+#endif
+    IEnumerator InspectSlots(){
+        var frame=new WaitForEndOfFrame();
+        IEnumerator Wait(float secs){yield return new WaitForSecondsRealtime(secs);yield return frame;}
+        void Fixture(int index,int fx=0,int capacity=4){
+            var g=new SlotGame{mode=2,index=index,mechanic=fx,capacity=capacity,level=index<120?index/12:0};
+            g.Reset(book);journey.practice=g;SetTable(g);
+        }
+        Vector2 Pointer(Vector2 pt){
+            var px=layout.Pixel(pt);
+            Verify(layout.safe.Contains(pt)&&(Point(px)-pt).sqrMagnitude<.001f,"input mapping "+pt);
+            return Point(px);
+        }
+        void Tap(float x,float y){var p=Pointer(new Vector2(x,y));Press(p);Release(p);}
+        int Hands()=>images.Take(usedImages).Count(im=>im.texture.name=="guideIcons"&&im.uvRect==Cell(0,2,2));
+        void CheckAvatar(int who,Vector2 center){
+            var portrait=images.Take(usedImages).Single(img=>img.texture.name=="mini"+who&&
+                (img.rectTransform.anchoredPosition-new Vector2(center.x,-center.y)).sqrMagnitude<.01f);
+            var crop=portrait.material.GetVector("_Crop");
+            var size=portrait.rectTransform.sizeDelta;
+            Verify(size.x==size.y&&portrait.uvRect==fullUV&&portrait.material.shader.isSupported&&
+                Mathf.Abs(crop.z*portrait.texture.width-crop.w*portrait.texture.height)<.01f,"round portrait");
+        }
+        void CheckTable(){
+            foreach(var i in play.all){
+                var r=cells[i];
+                Verify(r.yMin>layout.NameZone.yMax&&r.yMax<layout.TrayZone.yMin,"board spacing");
+                Verify(layout.safe.Contains(r.min)&&layout.safe.Contains(r.max),"tile safe");
+            }
+            for(int j=0;j<play.capacity;j++)
+                Verify(layout.TrayZone.Contains(Slot(j).center)&&layout.safe.Contains(Slot(j).max),"tray safe");
+        }
+        void SwipeMap(float distance){
+            var p=Pointer(new Vector2(195,422));var end=Pointer(p+Vector2.up*distance);
+            Press(p);Drag(end);Release(end);
+        }
+        IEnumerator Take(int id){
+            var pt=cells[id].center;Tap(pt.x,pt.y);yield return null;
+            while(moving||dirty)yield return null;yield return frame;
+            Verify(marks.Count==0&&Hands()==0,"no automatic hints after move");
+        }
+        IEnumerator LessonTile(int id){
+            var p=Pointer(samples[id].center);Press(p);Release(p);
+            while(moving||dirty)yield return null;
+            yield return frame;
+        }
+        yield return Wait(.6f);Shot("intro");Tap(346,layout.buttons);
+        yield return Wait(.16f);Verify(route=="Settings","settings");Shot("settings");Tap(layout.Left+36,layout.Top+47);
+        yield return Wait(.15f);Tap(192,layout.Bottom-133);
+        yield return Wait(.16f);Verify(route=="Guide"&&FirstVisit&&luin.Pan<.03f,"first guide");Shot("guide-open");
+        Verify(Hands()==1&&guidePieces.All(p=>p.stone.material==p.stone.defaultMaterial),"hand only, normal tile material");
+        Verify(!images.Take(usedImages).Any(im=>im.texture.name=="Board/next"),"no gold tutorial slot");
+        var character=rig.GetComponent<RectTransform>();
+        float firstHeight=character.localScale.y*600;
+        while(luin.time<1.2f)yield return frame;
+        Verify(luin.Pan==1&&firstHeight<=layout.LessonHeight*1.041f,"gentle pan");Shot("guide-pan");
+        while(luin.time<LuinMotion.Duration+.15f)yield return frame;
+        Verify(luin.Pull==1&&character.localScale.y*600<DeskTop-layout.Top,"pull back");Shot("guide");
+        var rest=character.anchoredPosition;var fixedScale=character.localScale;
+        var wing=luin.wing;var initialLift=luin.lift;
+        yield return Wait(.62f);Shot("guide-still");
+        Verify(character.anchoredPosition.x==rest.x&&character.localScale==fixedScale&&wing!=luin.wing&&
+            Mathf.Abs(character.anchoredPosition.y-rest.y-(luin.lift-initialLift)*layout.LessonHeight)<.01f,"coherent hover");
+        var lag=luin.left;
+        var offset=luinMaterial.GetVector("_Lag");
+        save.chinese=false;dirty=true;yield return Wait(.35f);Shot("guide-en");
+        var currentOffsets=luinMaterial.GetVector("_Lag");
+        Verify(lag!=luin.left&&offset.x!=currentOffsets.x&&currentOffsets.z==0&&currentOffsets.w==0&&
+            luinMaterial.shader.isSupported&&gardenMaterial.GetFloat("_Blur")>1,"guide rig");
+        yield return LessonTile(3);
+        Verify(save.lesson.tray.Count==0,"wrong tutorial tile");
+        Tap(120,layout.Top+154);yield return Wait(1.1f);Verify(galleryPose==0,"view Luin");Shot("wave");
+        Tap(195,layout.buttons);yield return Wait(1);Verify(galleryPose==1,"wink");Shot("wink");
+        Tap(313,layout.buttons);yield return Wait(1);Verify(galleryPose==2,"kiss");Shot("kiss");
+        Tap(layout.Right-35,layout.Top+36);yield return Wait(.07f);
+        Verify(galleryPose<0&&GuideStep==0,"return to guide");
+        yield return LessonTile(7);Shot("guide-tray");
+        Verify(Hands()==1,"one matching hand after reverse pick");
+        var interim=new ProgressStore(store.directory).Read();
+        Verify(interim.route=="Guide"&&interim.lesson.tray.SequenceEqual(new[]{7}),"lesson saved");
+        save.lesson=interim.lesson;BeginGuide(true);yield return Wait(.13f);
+        yield return LessonTile(0);Verify(GuideStep==1,"reverse pair after restore");
+        Tap(39,GuideTray);yield return Wait(.12f);
+        Verify(GuideStep==0&&save.lesson.tray.Count==0,"reset guide");
+        save.chinese=true;journey.seed=333333;
+        foreach(int id in save.lesson.path){
+            Verify(GuideReady(id),"tutorial free "+id);
+            var cell=samples[id];
+            Verify(layout.safe.Contains(cell.min)&&layout.safe.Contains(cell.max)&&cell.yMax<GuideRack.yMin,"guide spacing");
+            yield return LessonTile(id);
+            Verify(Hands()==(GuideStep==5?0:1),"one hand per lesson step");
+            if(save.lesson.tray.Count==0){
+                yield return Wait(GuideStep==5?1.2f:.45f);Shot("guide-"+GuideStep);
+            }
+        }
+        Verify(GuideStep==5&&route=="Guide"&&FirstVisit,"wait for player");
+        Tap(195,layout.Bottom-42);yield return Wait(.24f);
+        Verify(route=="Table"&&play.level==0&&save.intro&&save.lesson==null&&marks.Count==0,"guide finish");
+        var firstDeal=journey.main;
+        OpenMap();yield return Wait(.15f);
+        Tap(layout.Right-40,layout.MapRow(1));yield return Wait(.14f);
+        Tap(110,550);yield return Wait(.15f);
+        Verify(route=="Guide"&&!FirstVisit,"replay guide");
+        var startTile=Pointer(samples[0].center);var matchTile=Pointer(samples[7].center);
+        Press(startTile);Drag(matchTile);Release(matchTile);yield return Wait(.86f);
+        Verify(GuideStep==1&&!moving&&save.lesson.tray.Count==0,"guide swipe");
+        save.motion=false;dirty=true;yield return Wait(.1f);
+        var still=luin.time;
+        var ribbon=Pointer(samples[8].center);var trayTarget=Pointer(GuideRack.center);
+        Press(ribbon);Drag(trayTarget);Release(trayTarget);yield return Wait(.12f);
+        Verify(still==luin.time&&save.lesson.tray.Count==1,"guide reduced motion and drag");
+        save.motion=true;
+        Tap(layout.Right-48,layout.Top+31);yield return Wait(.13f);
+        Verify(route=="Map"&&journey.main==firstDeal&&save.lesson==null,"skip replay");
+        Debug.Log("LUIN PLAYER PASS camera, pose, save, tutorial, finish, replay, drag, swipe and reduced motion");
+        yield return Wait(.6f);Verify(route=="Map","map");Shot("map");
+        Tap(layout.Right-40,layout.MapRow(1));yield return Wait(.14f);Verify(sheet=="help","help");Shot("help");
+        Tap(277,550);yield return Wait(.06f);Verify(sheet=="","help close");
+        Tap(layout.Left+40,layout.MapRow(1));yield return Wait(.14f);Verify(sheet=="chapters","chapters");Shot("chapters");
+        Back();yield return Wait(.08f);
+        Verify(gardenMap.shader.isSupported&&gardenPath.isActiveAndEnabled&&
+            gardenPath.canvasRenderer.absoluteDepth>images[0].canvasRenderer.absoluteDepth,"path above garden");
+        var rightIcons=images.Take(usedImages).Where(im=>im.texture.name=="Board/right").ToArray();
+        Verify(rightIcons.Length==2&&rightIcons.All(im=>!im.uvRect.Contains(new Vector2(.5f,.5f))),"no orb");
+        float homeScroll=scroll;
+        scroll=layout.maxScroll;dirty=true;yield return Wait(.22f);Shot("map-pond");
+        scroll=730*layout.roadScale-layout.content.height*.54f;dirty=true;
+        yield return Wait(.22f);Shot("map-river");
+        float riverScroll=scroll;
+        Tap(layout.Right-40,layout.MapRow(0));yield return Wait(.11f);
+        Verify(route=="Settings","map settings");
+        Back();yield return Wait(.14f);
+        Verify(route=="Map"&&Mathf.Abs(scroll-riverScroll)<.1f,"return from settings");
+        Tap(layout.Right-40,layout.MapRow(2));yield return Wait(.15f);
+        Verify(Mathf.Abs(scroll-homeScroll)<.1f&&sheet=="","compass recenter");
+        Tap(layout.Left+40,layout.MapRow(0));yield return Wait(.1f);
+        Verify(save.lastClaim==Profile.Day,"check-in");
+        Debug.Log("GARDEN PASS castle and path, aligned settings, help, chapters, check-in and compass");
+        SwipeMap(-166);yield return Wait(.06f);float previousScroll=scroll;
+        Tap(190,layout.Bottom-43);yield return Wait(.1f);Back();yield return Wait(.1f);
+        Verify(scroll>100&&Mathf.Abs(previousScroll-scroll)<.01f,"map restore");
+        SwipeMap(215);yield return Wait(.08f);
+        journey.seed=333333;Tap(190,layout.Bottom-43);yield return Wait(.3f);Verify(sheet=="gate"&&!gardenPath.isActiveAndEnabled,"gate");Shot("gate");Tap(195,PrintButtonY);
+        yield return Wait(.7f);Verify(play.index==0&&play.capacity==4,"first");CheckTable();Shot("deal");
+        var edge=cells[play.Advice()];var miss=new Vector2(edge.xMin-1,edge.center.y);
+        if(!cells.Any(r=>r.Contains(miss)))Verify(Hit(miss)>=0,"gutter tolerance");
+        var safe=simulatedSafe;
+        var old=ReadSafeArea();var reduced=new Rect(old.x+3,old.y+12,old.width-8,old.height-32);
+        var contact=Pointer(cells[play.Advice()].center);
+        Press(contact);yield return Wait(.09f);
+        Verify(stones[pressedTile].rectTransform.localScale.x<.95f,"tile press");
+        Shot("press");simulatedSafe=reduced;yield return Wait(.1f);Release(contact);
+        Verify(!held&&!moving&&play.board.tray.Count==0,"resize during press");
+        Press(Point(new Vector2(1,1)));Verify(!held,"system inset");
+        CheckTable();Shot("resized");
+        var drag=Pointer(cells[play.Advice()].center);
+        var dest=Pointer(layout.TrayZone.center);
+        Press(drag);Drag(dest);Release(dest);
+        simulatedSafe=safe;yield return Wait(.35f);
+        Verify(!moving&&play.board.tray.Count==1,"resize during drag into slot");
+        CheckTable();
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        var video=new InspectVideo();
+        IEnumerator Claim(float x,float y,VideoPlacement spot){
+            Tap(x,y);yield return Wait(.18f);Verify(sheet=="supply"&&supply==spot&&!videoFlow.Busy,"confirm reward "+spot);
+            Tap(265,520);yield return Wait(.11f);Verify(videoFlow.Busy,"pending "+spot);
+            video.result(VideoResult.Earned);video.result(VideoResult.Earned);yield return Wait(.16f);
+            Verify(!videoFlow.Busy,"reward "+spot);
+        }
+        Tap(300,layout.buttons);yield return Wait(.14f);Verify(sheet=="supply","undo offer");
+        Tap(265,520);yield return Wait(.14f);Verify(!videoFlow.Busy&&play.freeUndos==0,"no platform no grant");Back();yield return Wait(.15f);
+        RewardedVideo=video;dirty=true;yield return Wait(.1f);
+        yield return Claim(300,layout.buttons,VideoPlacement.Undo);
+        Verify(play.freeUndos==1&&play.board.tray.Count==1,"earn undo once");
+#endif
+        Tap(300,layout.buttons);yield return Wait(.14f);
+        Verify(play.board.tray.Count==0,"undo after resize");
+        yield return Take(play.Advice());Verify(play.board.tray.Count==1,"taken");
+        var first=play.board.tray[0];int before=play.Left;
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        yield return Claim(90,layout.buttons,VideoPlacement.Shuffle);
+        yield return Claim(195,layout.buttons,VideoPlacement.Hint);
+        yield return Claim(300,layout.buttons,VideoPlacement.Undo);
+        Verify(play.freeHints==1&&play.freeShuffles==1&&play.freeUndos==1,"tool stock");
+        RewardedVideo=null;
+#endif
+        Tap(90,layout.buttons);yield return Wait(.22f);Verify(play.Left==before&&play.board.tray[0]==first,"shuffle");
+        Tap(300,layout.buttons);yield return Wait(.19f);Tap(195,layout.buttons);yield return Wait(.2f);
+        Verify(marks.Count==1&&Hands()==1&&stones[marks.First()].material==stones[marks.First()].defaultMaterial,"manual hand");Shot("slot");
+        var slotCenter=Slot(0).center;
+        Tap(slotCenter.x,slotCenter.y);yield return Wait(.12f);
+        Verify(marks.Count>0&&Hands()==marks.Count,"tap slot to point at matches");
+        yield return Take(play.Advice());yield return Wait(.29f);
+        Verify(play.Left==before-2&&develop>0&&develop<1&&cloth.GetFloat("_Reveal")>0,"develop");
+        Shot("pair");var a=cloth.GetVector("_Springs");yield return Wait(.48f);Shot("breath");
+        var b=cloth.GetVector("_Springs");
+        Verify(Mathf.Abs(a.x-b.x)+Mathf.Abs(a.y-b.y)>1e-6f&&Mathf.Abs(a.z-b.z)+Mathf.Abs(a.w-b.w)>1e-6f,"spring response");
+        float original=2f/book.referenceCount[0];
+        Verify(Mathf.Abs(targetDevelop-(.22f*(1-Mathf.Exp(-32*original))+.77f*original))<.0001f,"first match timing");
+        Debug.Log("SLOTS REVEAL "+targetDevelop+" springs "+(b-a).magnitude);
+        var name=Pointer(layout.NameZone.center);Press(name);yield return Wait(.53f);Verify(peeking,"focus");Shot("hold");
+        Release(name);yield return Wait(.1f);
+        var mem=new ProgressStore(store.directory).Read();
+        Verify(mem.slots.main.Left==play.Left,"save");
+        int n=0;
+        while(!play.done&&n++<15){
+            int id=play.Advice();Verify(id>=0,"solve");yield return Take(id);
+            if(play.Left==6&&play.board.tray.Count==0){yield return Wait(.45f);Shot("middle");}
+            if(play.board.reasoning==3&&responseUntil>Time.unscaledTime){yield return Wait(.07f);Shot("chain");}
+        }
+        yield return Wait(.38f);Verify(play.done&&save.cleared==1,"clear");Shot("win");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        RewardedVideo=video;dirty=true;
+        yield return Wait(.1f);Shot("bonus-offer");
+        int shardsBefore=save.shards[Hero];
+        Tap(235,PrintButtonY-55);yield return Wait(.1f);
+        Verify(videoFlow.Busy,"bonus request");
+        video.result(VideoResult.Earned);video.result(VideoResult.Earned);
+        yield return Wait(.1f);Verify(play.doubled&&save.shards[Hero]==shardsBefore+3,"single bonus");
+        Verify(new ProgressStore(store.directory).Read().slots.main.doubled,"bonus persisted");
+        RewardedVideo=null;
+#endif
+        Tap(240,PrintButtonY);yield return Wait(.25f);Verify(sheet=="gate","next gate");Tap(195,PrintButtonY);yield return Wait(.3f);Verify(play.level==1&&play.mode==0,"advance");
+        Verify(Partner==0&&SkillAvailable&&!play.cast,"first companion unlocked");
+        CheckAvatar(Partner,layout.SpellButton.center);
+        Verify(!labels.Take(usedText).Any(t=>t.text=="大招"||t.text=="Skill"),"no skill caption");
+        Shot("skill-ready");
+        yield return Take(play.Advice());int leftAtCast=play.Left;
+        var skill=layout.SpellButton.center;
+        Tap(skill.x,skill.y);yield return Wait(.52f);
+        Verify(sheet=="casting"&&moving,"start skill");Shot("cast");
+        Tap(layout.Right-49,layout.Top+32);yield return Wait(.2f);
+        Verify(play.cast&&!moving&&play.Left==leftAtCast-2&&play.board.tray.Count==0&&play.undo.Count==0&&play.freeHints==0&&play.bonusHints==1,"cast once");
+        Verify(new ProgressStore(store.directory).Read().slots.main.cast,"save cast");
+        CheckAvatar(Partner,skill);
+        Verify(!labels.Take(usedText).Any(t=>t.text=="已用"||t.text=="Used"),"spent avatar only");
+        Tap(skill.x,skill.y);yield return Wait(.08f);Verify(!moving&&play.Left==leftAtCast-2,"spent skill");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        RewardedVideo=video;dirty=true;yield return Wait(.16f);
+        Tap(skill.x,skill.y);yield return Wait(.12f);Verify(sheet=="refill","refill offer");Shot("refill");
+        Tap(267,633);yield return Wait(.11f);Verify(videoFlow.Busy,"request refill");
+        video.result(VideoResult.Closed);yield return Wait(.12f);Verify(play.cast&&save.refills==0,"no cancelled refill");
+        Tap(267,633);yield return Wait(.11f);video.result(VideoResult.Earned);video.result(VideoResult.Earned);
+        yield return Wait(.15f);Verify(!play.cast&&save.refills==1&&sheet==""&&play.Left==leftAtCast-2,"one manual refill");
+        RewardedVideo=null;
+        Tap(skill.x,skill.y);yield return Wait(2.25f);
+        Verify(play.cast&&play.Left==leftAtCast-4&&!moving&&sheet=="","natural cast finish");Shot("cast-done");
+        RewardedVideo=video;yield return Claim(195,layout.buttons,VideoPlacement.Hint);
+        Verify(play.freeHints==3&&play.bonusHints==0,"hint video with two skill bonuses");RewardedVideo=null;
+        int toolsBefore=play.tools;
+        Tap(195,layout.buttons);yield return Wait(.1f);
+        Verify(play.freeHints==2&&play.tools==toolsBefore+1,"use bonus hint");
+#endif
+        Tap(layout.Right-32,layout.Top+35);yield return Wait(.15f);Verify(sheet=="options","options");Shot("options");
+        Tap(195,398);yield return Wait(.08f);Tap(layout.Left+33,layout.Top+35);yield return Wait(.1f);
+        Tap(69,layout.Bottom-43);yield return Wait(.18f);Verify(sheet=="companions","partner list");Shot("companions");
+        Tap(324,558);yield return Wait(.1f);Verify(partnerPage==1&&!save.Has(1),"locked partner");
+        Tap(111,633);yield return Wait(.6f);Verify(previewSpell&&sheet=="casting","preview skill");Shot("preview");
+        Back();yield return Wait(.12f);Verify(sheet=="companions"&&Partner==0,"preview isolated");
+        Back();yield return Wait(.15f);
+        Tap(195,layout.MapRow(0));yield return Wait(.2f);Verify(sheet=="progress","progress");Shot("progress");
+        var unfinished=journey.main;
+        Tap(195,546);yield return Wait(.14f);Tap(195,PrintButtonY);yield return Wait(.2f);Verify(play==unfinished,"resume");
+        OpenMap();yield return Wait(.1f);StartCampaign(0);yield return Wait(.1f);
+        Verify(play==journey.revisit&&journey.main==unfinished&&journey.campaign.recent.Count==1,"isolated replay");
+        OpenMap();yield return Wait(.1f);Tap(layout.Left+40,layout.MapRow(2));yield return Wait(.2f);
+        Verify(sheet=="daily"&&save.dailyWon==Profile.Day,"daily first win");Shot("daily");
+        Fixture(119,1);yield return Wait(.35f);Verify(notice==""&&marks.Count==0,"no opening hint");Shot("key");
+        for(int i=0;i<4;i++)yield return Take(play.all.First(j=>play.Free(j)&&!play.board.tray.Any(k=>play.Face(j)==play.Face(k))));
+        yield return Wait(.16f);Verify(play.Lost&&sheet=="lost"&&images.Take(usedImages).Any(im=>im.texture.name=="storm"),"loss storm");Shot("full");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        RewardedVideo=video;yield return Claim(116,457,VideoPlacement.Undo);
+        Verify(play.Lost&&play.freeUndos==1,"undo after ad on loss");RewardedVideo=null;
+#endif
+        Tap(116,457);
+        yield return Wait(.15f);Verify(play.board.tray.Count==3&&sheet=="","undo");
+        Replay();yield return Wait(.2f);Verify(play.Left==48,"retry");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        save.rewards=0; // New set of test placements, independent of the eight-per-day cap.
+        var rescue=new SlotGame{mode=0,index=119,level=save.cleared,capacity=4,mechanic=1};
+        rescue.Reset(book);journey.main=rescue;RewardedVideo=video;SetTable(rescue);yield return Wait(.5f);
+        for(int i=0;i<4;i++)yield return Take(play.all.First(j=>play.Free(j)&&!play.board.tray.Any(k=>play.Face(j)==play.Face(k))));
+        Verify(sheet=="lost"&&CurrentRun,"rescue offer");Shot("rescue-offer");
+        Tap(115,398);yield return Wait(.1f);Verify(videoFlow.Busy,"rescue request");
+        video.result(VideoResult.Closed);yield return Wait(.1f);
+        Verify(!videoFlow.Busy&&play.board.tray.Count==4,"cancelled rescue");
+        Tap(115,398);yield return Wait(.1f);video.result(VideoResult.Earned);yield return Wait(.1f);
+        Verify(sheet==""&&play.rescued&&play.Left==40&&marks.Count==0,"rescue without hints");
+        Shot("resumed");RewardedVideo=null;
+        Replay();yield return Wait(.25f);
+        Verify(CurrentRun&&play.losses==1&&marks.Count==0&&notice=="","no first retry hint");
+        Shot("retry-unmarked");
+        RewardedVideo=video;
+        for(int j=0;j<4;j++)yield return Take(play.all.First(x=>play.Free(x)&&!play.board.tray.Any(z=>play.Face(x)==play.Face(z))));
+        Verify(play.Lost&&sheet=="lost","second loss");
+        Tap(275,398);yield return Wait(.15f);Shot("expand-offer");
+        Tap(265,520);yield return Wait(.1f);video.result(VideoResult.Closed);yield return Wait(.15f);
+        Verify(play.capacity==4&&play.Lost,"cancel expansion");
+        Back();yield return Wait(.12f);yield return Claim(275,398,VideoPlacement.ExtraSlot);
+        Verify(sheet==""&&!play.Lost&&play.capacity==5&&play.board.tray.Count==4&&SkillAvailable,"expand while full");CheckTable();Shot("expanded");
+        var slotSix=Slot(5).center;yield return Claim(slotSix.x,slotSix.y,VideoPlacement.ExtraSlot);
+        Verify(play.capacity==6&&play.extraSlots==2&&!play.CanExpand&&play.board.tray.Count==4,"six slots");CheckTable();Shot("six");
+        Replay();yield return Wait(.2f);Verify(play.capacity==4&&play.extraSlots==0,"extra slots reset");
+        RewardedVideo=null;journey.main=unfinished;
+#endif
+        Fixture(0,7);yield return Wait(.2f);
+        foreach(int id in play.puzzle.path){
+            yield return Take(id);
+            if(play.board.triggered)break;
+        }
+        Verify(play.board.triggered&&!play.Won&&marks.Count==0,"no mystery box hint");Shot("mystery");
+        Fixture(100,2);yield return Wait(.21f);
+        yield return Take(play.Advice());Verify(play.board.turned,"wind");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        RewardedVideo=video;yield return Claim(300,layout.buttons,VideoPlacement.Undo);RewardedVideo=null;
+#endif
+        Tap(300,layout.buttons);yield return Wait(.18f);Verify(!play.board.turned,"wind undo");
+        Fixture(428,0,6);yield return Wait(.55f);CheckTable();Shot("mah");
+        Fixture(127,0,0);yield return Wait(.52f);CheckTable();Shot("classic");
+        Fixture(0);yield return Wait(.55f);
+        int[] direct=play.FreePair();var from=cells[direct[0]].center;var to=cells[direct[1]].center;
+        Press(from);Drag(to);Release(to);yield return Wait(.45f);
+        Verify(play.Left==10&&play.board.tray.Count==0,"swipe pair");
+        Press(cells[play.Advice()].center);CancelTouch();yield return Wait(.12f);Verify(play.Left==10,"touch cancel");
+        SetTable(unfinished);Replay();yield return Wait(.18f);
+        Verify(!play.cast&&CurrentRun&&play.freeHints==0,"fresh skill after retry");
+        while(play.Left>2){
+            int take=play.Advice();
+            Verify(take>=0&&play.Place(take)>=0,"prepare last pair");
+        }
+        SetTable(play);yield return Wait(.36f);
+        Tap(skill.x,skill.y);yield return Wait(.18f);Verify(sheet=="casting","cast on final pair");
+        Back();yield return Wait(.2f);
+        Verify(play.done&&play.Won&&sheet=="win"&&save.cleared==2&&save.Has(1),"skill victory");Shot("cast-win");
+        OpenMap();yield return Wait(.14f);
+        Tap(69,layout.Bottom-43);yield return Wait(.16f);Tap(324,558);yield return Wait(.18f);
+        Tap(277,633);yield return Wait(.18f);
+        Verify(sheet==""&&Partner==1&&new ProgressStore(store.directory).Read().partner==1,"equip saved");
+        CheckAvatar(Partner,new Vector2(69,layout.Bottom-43));Shot("map-earned");
+        var earned=new Vector2(layout.Left,layout.Top-scroll)+GardenPath.Node(0)*layout.roadScale;
+        CheckAvatar(data.levels[0].fairy,earned-Vector2.up*5);
+        Tap(earned.x,earned.y);yield return Wait(.13f);
+        Verify(sheet=="gate"&&focusLevel==0,"replay via portrait");
+        Back();yield return Wait(.1f);
+        int clearedBefore=save.cleared;
+        save.cleared=12;CenterMap(8);dirty=true;yield return Wait(.2f);Shot("map-gallery");
+        save.cleared=clearedBefore;CenterMap(MapLevel);dirty=true;yield return Wait(.1f);
+        for(int id=0;id<data.people.Length;id++){
+            var mini=Art("mini"+id);var crop=PortraitCrop(id,mini);
+            var face=data.poses[id].points;
+            Verify(crop.x>=0&&crop.y>=0&&crop.x+crop.z<=1.001f&&crop.y+crop.w<=1.001f&&
+                Mathf.Abs(crop.z*mini.width-crop.w*mini.height)<.01f&&
+                Mathf.Abs((face[0]*.01f-crop.x)/crop.z-.5f)<.1f&&
+                Mathf.Abs((1-face[1]*.01f-crop.y)/crop.w-.5f)<.16f,"face crop "+id);
+        }
+        Debug.Log("AVATAR PASS 27 square crops, map replay, avatar only, hand hints");
+        Debug.Log("SKILL PLAYER PASS unlock, cast, skip, tray, save, closed/earned/double refill, preview, retry, victory, equip");
+        GoShelf();yield return Wait(.28f);Verify(route=="Collection","album");Shot("album");
+        Verify(Gardens.Length==27&&Gardens.Distinct().Count()==27,"individual backgrounds");
+        var entry=taps.First(t=>t.key==data.people[3].name).rect.center;
+        Tap(entry.x,entry.y);yield return Wait(.21f);
+        Verify(route=="Map"&&shelfPreview&&SelectedLevel==3&&cloth.GetFloat("_Reveal")==0,"unearned collection bookmark");
+        Shot("album-locked");Back();yield return Wait(.18f);Verify(route=="Collection","return to album");
+        int cleared=save.cleared;
+        PreviewFromShelf(26);yield return Wait(.2f);Shot("western-cove");
+        save.cleared=25;Fixture(0);play.level=24;play.mode=0;play.firstClear=true;play.done=true;sheet="win";dirty=true;
+        yield return Wait(.25f);Shot("moon");Verify(images.Take(usedImages).Any(im=>im.texture.name=="moonWash"),"repeat art");
+        var extra=printBook.levels.First(t=>portraits.Any(p=>p.id==t.id));
+        play.level=extra.level;save.cleared=extra.level+1;dirty=true;
+        float started=Time.unscaledTime;
+        while((!fullRes||fullRes.name!=extra.id)&&Time.unscaledTime-started<10)yield return null;
+        yield return Wait(.17f);
+        Verify(OwnPrint(extra.who,extra.id)&&fullRes&&fullRes.name==extra.id,"earned high resolution print");
+        Shot("print");
+        save.cleared=cleared;
+        Fixture(0);play.timeLimit=.28f;
+        yield return Wait(.55f);Verify(play.TimedOut&&sheet=="lost"&&images.Take(usedImages).Any(im=>im.texture.name=="storm"),"timeout storm");Shot("timeout");
+        Tap(195,398);yield return Wait(.06f);Verify(!play.TimedOut,"retry after timer");
+        Fixture(0,0,0);
+        for(int i=0;i<play.all.Length;i++)play.board.present[i]=i==0;
+        Settle(0);sheet="lost";dirty=true;yield return Wait(.15f);
+        Verify(play.NoMoves&&!play.TimedOut&&images.Take(usedImages).Any(im=>im.texture.name=="storm"),"no moves storm");Shot("no-moves");
+        OpenMap();Go("Settings");yield return Wait(.16f);
+        save.shards[0]=60;
+        int shards=save.shards.Sum();
+        Go("Themes");yield return Wait(.14f);
+        float themeY=layout.Top+108+(layout.content.height-231)*1.5f/4;
+        Tap(195,themeY);yield return Wait(.11f);Verify(previewTheme==1&&save.shards.Sum()==shards,"confirm before exchange");
+        Tap(113,483);yield return Wait(.1f);Verify(save.shards.Sum()==shards&&previewTheme<0,"exchange cancel");
+        Tap(195,themeY);yield return Wait(.12f);Tap(269,483);yield return Wait(.15f);
+        Verify(Theme==1&&ThemeOwned(1)&&save.shards.Sum()==shards-ThemePrice,"exchange once");Shot("themes");
+        Tap(195,themeY);yield return Wait(.1f);Verify(save.shards.Sum()==shards-ThemePrice,"no double spend");
+        Debug.Log("SLOTS PLAYER PASS "+Screen.width+"x"+Screen.height+" safe="+ReadSafeArea()+" reveal, motion, shuffle, undo, hint, win, loss, retry, wind, album");
+        Application.Quit();
+    }
+}
+}

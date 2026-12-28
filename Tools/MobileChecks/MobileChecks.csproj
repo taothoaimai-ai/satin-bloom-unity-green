@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);BLOOM_LAYOUT_CHECK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/MobileFrame.cs" />
+    <Compile Include="../../Assets/Scripts/SlotGame.cs" />
+    <Compile Include="../../Assets/Scripts/Campaign.cs" />
+    <Compile Include="../../Assets/Scripts/RewardedVideo.cs" />
+    <Compile Include="../../Assets/Scripts/TileMotion.cs" />
+    <Compile Include="../../Assets/Scripts/LuinMotion.cs" />
+    <Compile Include="../../Assets/Scripts/LuinWeights.cs" />
+    <Compile Include="../../Assets/Editor/SlotChecks.cs" />
+  </ItemGroup>
+</Project>

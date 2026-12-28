@@ -1,0 +1,27 @@
+name: Team edition checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Check art, edition boundaries and rewards
+        run: |
+          git lfs fsck --objects --pointers
+          python3 Tools/check_green.py
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test safe areas, slot mechanics, feedback and video rewards
+        run: dotnet run --configuration Release --project Tools/MobileChecks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: team-playthrough
+          path: SatinBloom-288.csv
+          if-no-files-found: error
