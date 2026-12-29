@@ -35,6 +35,8 @@ public static class SlotChecks {
             Check(card.yMin>f.Top+87&&card.yMax<f.Bottom-138&&card.xMin>f.Left+48);
             Check(card.center.x+f.DeckPitch>card.xMax&&card.center.x+f.DeckPitch<f.Right);
             var middle=f.CardPose(0,0);
+            Check(!middle.Contains(card,new Vector2(card.xMin+25,card.yMin+8)));
+            Check(middle.Contains(card,new Vector2(card.center.x,card.yMin+5)));
             foreach(int side in new[]{-1,1}){
                 var peek=f.CardPose(side,0);
                 var touch=new Vector2(peek.x,card.center.y);

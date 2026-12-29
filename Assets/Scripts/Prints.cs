@@ -118,26 +118,59 @@ public partial class BloomGame {
             AnimateOriginal(image,who,0,false,locked,p);
         }
     }
-    Material foldArt,sweepArt,reverseArt;
+    Material sealArt,sweepArt,reverseArt;
     SlotGame lastWin;
     string turnedId;
     float turnStart;
     void InitCardArt(){
-        if(foldArt)return;
-        foldArt=new Material(Resources.Load<Shader>("CardDetails"));
-        sweepArt=new Material(foldArt);sweepArt.SetFloat("_Style",1);
-        reverseArt=new Material(foldArt);reverseArt.SetFloat("_Style",2);
+        if(sealArt)return;
+        sealArt=new Material(Resources.Load<Shader>("CardDetails"));
+        sweepArt=new Material(sealArt);sweepArt.SetFloat("_Style",1);
+        reverseArt=new Material(sealArt);reverseArt.SetFloat("_Style",2);
     }
-    void FoldedReward(bool debut){
+    // Variants share the reward data, fixed safe-area anchor and bilingual text.
+    int rewardFrame;
+    void RewardSeal(bool debut){
         float u=layout.Unit;
-        float x=layout.Right-67*u,y=layout.Top;
-        var tab=Box(x,y+53*u,105*u,106*u);
-        var baseInk=debut?Col(0x8b384f):Col(0x275b73);
-        Pic(null,tab,baseInk).material=foldArt;
-        Txt(debut?L("初次相遇","First Meeting"):L("新卡片","New Card"),
-            Box(x,y+31*u,98*u,31*u),15*u,White);
-        Pearl(13,Box(x-17*u,y+61*u,27*u,27*u));
-        Txt(play.doubled?"+6":"+3",Box(x+16*u,y+61*u,35*u,29*u),18*u,Cream);
+        int kind=rewardFrame;
+        float width=kind==0?76:kind==1?86:kind==2?81:78;
+        float x=layout.Right-(14+width/2)*u,y=layout.Top;
+        var tone=debut?Color.Lerp(PearlAccent,Col(0xbc6287),.78f):PearlAccent;
+        string title=debut?L("初次相遇","First Meeting"):L("新卡片","New Card");
+        float titleY,gemY;
+        Color ink=White;
+        if(kind==0){
+            // A pearl-trimmed bookmark with a semicircular bottom.
+            var tab=Box(x,y+21*u,width*u,125*u);
+            Shadow(tab,38*u,9*u,4*u,Fade(Deep,.19f));
+            Fill(tab,Col(0xffe5b7),38*u);
+            Fill(Grow(tab,-1.8f*u),tone,36.2f*u,true);
+            titleY=25;gemY=50;
+        }else if(kind==1){
+            // Floating enamel plaque.
+            var tag=Box(x,y+44*u,width*u,62*u);
+            SoftControl(tag,23*u,PearlFace);
+            Fill(Grow(tag,-2*u),Color.Lerp(tone,PearlFace,.78f),21*u);
+            Fill(Grow(tag,-3.3f*u),PearlFace,20*u);
+            ink=PearlInk;titleY=33;gemY=56;
+        }else if(kind==2){
+            // Two offset, nested pills. The lower one holds the payout.
+            var head=Box(x,y+31*u,width*u,34*u);
+            var pay=Box(x,y+58*u,60*u,31*u);
+            SoftControl(head,17*u,tone);
+            SoftControl(pay,15.5f*u,PearlFace);
+            titleY=30;gemY=58;
+        }else{
+            // A fluted brooch with pearl and gold edging.
+            var seal=Box(x,y+47*u,width*u,width*u);
+            Shadow(seal,width*.5f*u,10*u,4*u,Fade(Deep,.18f));
+            Pic(null,seal,tone).material=sealArt;
+            titleY=37;gemY=58;
+        }
+        float tw=width-(kind==1?10:kind==3?17:7);
+        Txt(title,Box(x,y+titleY*u,tw*u,22*u),14*u,ink);
+        Pearl(13,Box(x-12*u,y+gemY*u,21*u,21*u));
+        Txt(play.doubled?"+6":"+3",Box(x+12*u,y+gemY*u,27*u,24*u),16*u,kind==2?PearlInk:ink);
     }
     void CardTurn(Rect rect,int first,string id,bool arch=false){
         if(!save.motion||!play.firstClear)return;
@@ -198,7 +231,7 @@ public partial class BloomGame {
         var rect=Box(195,(stageTop+stageBottom)*.5f,Mathf.Min(layout.content.width-56,height*.69f),height);
         if(reward)InitCardArt();
         if(moon){
-            Pic("moonWash",layout.screen);
+            Pic("pearlWash"+Theme,layout.screen);
             int first=usedImages;
             Pic(null,Grow(new Rect(rect.x,rect.y+6,rect.width,rect.height),7),Col(0x2a3a54,.09f),21,true);
             Pic(null,Grow(rect,7),Col(0x8fabc4,.23f),21,true);
@@ -207,13 +240,13 @@ public partial class BloomGame {
             Pic("arch",Grow(rect,6),Fade(White,.75f));
             PrintFigure(id,who,Grow(rect,-9),false);
             CardTurn(Grow(rect,7),first,id,true);
-            Label(person.name,stageBottom+30*u,29*u,Ink);
+            Label(person.name,stageBottom+30*u,29*u,PearlInk);
         }else{
             Garden(who);
             Pic("dusk",layout.screen);
             Sparkles(16);
             if(debut){
-                Txt(person.name,Box(195-32*u,top+43*u,197*u,60*u),38*u,Cream).fontStyle=FontStyle.BoldAndItalic;
+                Txt(person.name,Box(195-21*u,top+43*u,197*u,60*u),34*u,White);
             }else Label(person.name,top+36,29);
             int first=usedImages;
             PrintFigure(id,who,Box(195,rect.center.y,layout.content.width-28,rect.height),!reward&&level>=save.cleared);
@@ -231,7 +264,7 @@ public partial class BloomGame {
             Btn("›",layout.Right-33,rect.center.y,46,()=>{printIndex=(printIndex+1)%count;dirty=true;});
             Txt((printIndex+1)+" / "+count,Box(layout.Left+52,top+34,78,23),14,moon?Ink:Cream);
         }
-        if(play.firstClear)FoldedReward(debut&&printIndex==0);
+        if(play.firstClear)RewardSeal(debut&&printIndex==0);
         else Label(new string('★',Math.Max(1,save.stars[level])),top+40*u,18,PearlAccent);
         if(offer){
             float y=action-57*u;

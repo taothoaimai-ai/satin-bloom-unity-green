@@ -23,15 +23,13 @@ Shader "SatinBloom/CardDetails" {
          float2 p=float2(i.uv.x,1-i.uv.y);
          float3 c=i.col.rgb;
          if(_Style<.5){
-             // Ribbon with a turned corner, piped lower edge and a soft crease.
-             float cut=p.y-1+abs(p.x-.5)*.34;
-             float seam=p.x-1.23*p.y-.76;
-             float a=mask(cut);
-             c=lerp(c*1.12,c*.86,p.y)+.045*sin(p.x*3.14159);
-             c=lerp(c,float3(.99,.87,.60),mask(abs(cut+.066)-.009)*.84);
-             c*=1-.32*exp(-35*abs(seam));
-             c=lerp(c,lerp(float3(.94,.73,.45),float3(1,.96,.82),saturate(seam*6)),mask(-seam));
-             return half4(c,a*i.col.a);
+             float2 v=(p-.5)*2;
+             float rad=length(v);
+             float petals=cos(12*atan2(v.y,v.x+.00001));
+             float cut=rad-.96-.032*petals;
+             c*=1.14-.26*p.y;
+             c=lerp(c,float3(1,.91,.76),saturate(mask(abs(cut+.046)-.017)+.64*mask(abs(rad-.854)-.009)));
+             return half4(c,mask(cut)*i.col.a);
          }
          // The same signed distance as the front face in BloomUI.
          float2 halfSize=float2(_Outline.x,1)*.5;

@@ -19,7 +19,7 @@ static class AlbumLayout {
             string src=Convert.ToBase64String(File.ReadAllBytes(res+"Art/"+id+".bytes"));
             art.Append($"<image id='{id}' width='1' height='1' preserveAspectRatio='none' href='data:image/png;base64,{src}'/>");
         }
-        art.Append("</defs><rect width='806' height='570' fill='url(#sky)'/><g clip-path='url(#window)'><text x='195' y='36' style='font:700 23px serif'>Rosa</text>");
+        art.Append("<filter id='defocus'><feGaussianBlur stdDeviation='1.3'/></filter></defs><rect width='806' height='570' fill='url(#sky)'/><g clip-path='url(#window)'><text x='195' y='36' style='font:700 23px serif'>Rosa</text>");
         void Box(float x,float y,float w,float h,float radius,string color)=>
             art.Append($"<rect x='{x}' y='{y}' width='{w}' height='{h}' rx='{radius}' fill='{color}'/>");
         void Icon(int id,float cx,float cy,float width,float height){
@@ -27,14 +27,20 @@ static class AlbumLayout {
             art.Append($"<svg x='{cx-width/2}' y='{cy-height/2}' width='{width}' height='{height}' viewBox='{grid[a]} {grid[a+1]} {grid[a+2]} {grid[a+3]}'><use href='#pearl0' transform='scale(1254)'/></svg>");
         }
         var rect=frame.DeckCard;float w=rect.width,h=rect.height;
+        string Arch(float inset,float radius){
+            float x=w*.5f-inset,y=h*.5f-inset;
+            return $"M {-x} {-y+x} a {x} {x} 0 0 1 {x*2} 0 V {y-radius} q 0 {radius} {-radius} {radius} H {-x+radius} q {-radius} 0 {-radius} {-radius} Z";
+        }
         foreach(var (index,id) in new[]{(-1,"look0"),(1,"lace0"),(0,"hero0")}){
             var c=frame.CardPose(index,0);float cy=c.y-rect.center.y+282;
             art.Append($"<g transform='translate({c.x} {cy}) rotate({-c.angle}) scale({c.size})'>");
-            Box(-w/2,-h/2,w,h,22,"#f2fcff");
-            Box(3-w/2,3-h/2,w-6,h-6,19,"#e3c48d");Box(5-w/2,5-h/2,w-10,h-10,17,"#fff4d8");
+            if(index!=0)art.Append("<g filter='url(#defocus)'>");
+            art.Append($"<path d='{Arch(0,22)}' fill='#f2fcff'/><path d='{Arch(3,19)}' fill='#e3c48d'/><path d='{Arch(5,17)}' fill='#f2fcff'/>");
+            art.Append($"<clipPath id='cover{id}'><path d='{Arch(8,15)}'/></clipPath><g clip-path='url(#cover{id})'>");
             void Image(string name,float width,float height)=>art.Append($"<use href='#{name}' transform='translate({-width/2} {-height/2}) scale({width} {height})'/>");
             Image("paper0",w-16,h-16);Image("arch",w-10,h-10);Image(id,(h-28)*552/1003,h-28);
-            if(index!=0)Box(-w/2,-h/2,w,h,22,"#102b4a25");
+            art.Append("</g>");
+            if(index!=0)art.Append($"<path d='{Arch(0,22)}' fill='#102b4a25'/></g>");
             art.Append("</g>");
         }
         art.Append("<text x='195' y='535'>Original</text></g><text x='598' y='36'>4 / 5 / 6</text>");

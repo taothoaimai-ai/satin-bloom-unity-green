@@ -16,7 +16,7 @@ public partial class BloomGame {
     int GuideStep=>Mathf.Clamp((10-save.lesson.left)/2,0,5);
     float DeskTop=>layout.LessonTop;
     float GuideTray=>layout.Bottom-51;
-    Rect GuideRack=>Box(195,GuideTray,354,90);
+    Rect GuideRack=>Box(195,GuideTray,213,58);
     bool FirstVisit=>!save.intro&&save.cleared==0&&journey.main==null;
     readonly Rect[] samples=new Rect[10];
     readonly (RawImage stone,RawImage face)[] guidePieces=new (RawImage,RawImage)[10];
@@ -61,7 +61,7 @@ public partial class BloomGame {
         float ratio=garden.width/(float)garden.height;
         float bh=Mathf.Max(whole?viewport.height:DeskTop-viewport.y+40,viewport.width/ratio)*1.09f;
         var bg=Pic("vale",Box(viewport.center.x,viewport.y+bh/2,bh*ratio,bh));
-        Fill(viewport,whole?Fade(Deep,.37f):Col(0xffedc1,.16f));
+        Fill(viewport,whole?Fade(PearlInk,.38f):Fade(PearlAction,.19f));
         var halo=Plate("sprigs",Box(128,layout.Top+98,412,338));
         var art=Pic("guide",Box(195,422,400,600));
         root.GetComponentInParent<Canvas>().additionalShaderChannels|=AdditionalCanvasShaderChannels.TexCoord1;
@@ -107,12 +107,11 @@ public partial class BloomGame {
         float x=finish?195:layout.Right-91;
         float w=finish?290:164,h=finish?66:102;
         var bubble=Box(x,y,w,h);
-        Fill(Box(x,y+4,w,h),Fade(Ink,.2f),18);
-        Fill(bubble,Col(0xfffaeb,.98f),18);
-        var tab=Box(bubble.x+46,bubble.y+1,78,27);
-        Fill(Grow(tab,1),Gold,14);Fill(tab,Sea,13,true);
-        Txt("Luin",tab,15,Cream);
-        var dialogue=Txt(line,Box(x,y+4,w-16,h-19),16,Ink,false);
+        SoftControl(bubble,22,Fade(PearlFace,.96f));
+        var tab=Box(bubble.x+48,bubble.y+1,78,28);
+        Fill(Grow(tab,1.5f),PearlFace,15);Fill(tab,PearlAccent,14);
+        Txt("Luin",tab,15,White);
+        var dialogue=Txt(line,Box(x,y+6,w-16,h-18),16,PearlInk,false);
         if(save.chinese){
             dialogue.resizeTextForBestFit=false;
             dialogue.horizontalOverflow=HorizontalWrapMode.Overflow;
@@ -134,8 +133,8 @@ public partial class BloomGame {
         LuinScene(pose,gallery||finish,finish);
         if(gallery){
             Btn("×",layout.Right-35,layout.Top+36,46,()=>ShowLuin(-1));
-            Fill(Box(195,layout.Top+37,99,36),Fade(Deep,.78f),18,true);
-            Label("Luin",layout.Top+37,21,Cream);
+            SoftControl(Box(195,layout.Top+37,99,36),18,PearlGlass);
+            Label("Luin",layout.Top+37,21,PearlInk);
             for(int k=0;k<3;k++){
                 int j=k;
                 Btn(new[]{L("招手","Wave"),L("眨眼","Wink"),L("飞吻","Kiss")}[k],
@@ -153,28 +152,27 @@ public partial class BloomGame {
         Zone(new Rect(layout.Left,layout.Top+40,layout.Right-177-layout.Left,DeskTop-layout.Top-40),()=>ShowLuin(pose),"luin");
         Btn(L("跳过","Skip"),layout.Right-48,layout.Top+31,75,()=>LeaveGuide(false),false,34);
         float lensX=layout.Right-45,lensY=DeskTop-43;
-        Fill(Box(lensX,lensY,47,47),Gold,24);
-        Fill(Box(lensX,lensY,45,45),Sea,23,true);
-        Pic("guideIcons",Box(lensX,lensY,36,36),uv:Cell(1,2,2));
-        Zone(Box(lensX,lensY,56,56),()=>ShowLuin(pose));
+        PearlButton(5,lensX,lensY,46,()=>ShowLuin(pose));
         DrawGuideBoard(g,step);
     }
     void DrawGuideBoard(Round g,int step){
         float top=DeskTop;
         var full=layout.screen;
-        Fill(new Rect(full.x,top,full.width,full.yMax-top+35),Col(0xc3e1cd),27);
-        Fill(new Rect(full.x,top+1,full.width,full.yMax-top+35),Col(0x143c50),27,true);
+        var board=new Rect(full.x,top,full.width,full.yMax-top+35);
+        Fill(board,Fade(PearlFace,.8f),28);
+        board.y+=1.5f;
+        Pic("pearlSheet"+Theme,board,White,28);
         float offset=layout.Compact;
         float line=top+29;
         float w=34-2*offset;
         int target=LuinMotion.Order[step];
         foreach(float x in new[]{146f,205f})GuideTile(target,Box(x,line,w,w*1.07f));
-        Txt("+",Box(176,line,24,28),18,Cream);
-        Icon("confirm",Box(241,line,25,25));
+        Txt("+",Box(176,line,24,28),18,PearlInk);
+        Pearl(32,Box(241,line,25,25));
         float dotY=line;
         for(int i=0;i<5;i++){
-            Fill(Box(39+i*12,dotY,6,6),i<step?Gold:Col(0x0a2b40),3);
-            if(i==step)Shimmer(Fill(Box(39+i*12,dotY,5,5),Cream,3));
+            Fill(Box(39+i*12,dotY,6,6),i<step?PearlAccent:Color.Lerp(PearlInk,PearlAction,.76f),3);
+            if(i==step)Shimmer(Fill(Box(39+i*12,dotY,8,8),PearlAccent,4));
         }
         float start=top+61;
         float pitch=layout.LessonPitch;
@@ -206,24 +204,21 @@ public partial class BloomGame {
             Zone(Grow(r,1.5f),()=>GuideTake(id),"lesson"+id);
         }
         if(cue>=0)PointAtTile(samples[cue],true);
-        Footer("deck",layout.Bottom-96,96);
-        Plate("rack4",GuideRack);
+        SoftControl(Grow(GuideRack,6),20,PearlGlass);
         for(int k=0;k<4;k++){
             if(k<g.tray.Count){
                 GuideTile(g.t[g.tray[k]].f,GuideSlot(k));
                 Zone(Grow(GuideSlot(k),3),GuidePrompt);
             }
-            else Plate("empty",Grow(GuideSlot(k),6));
+            else Fill(GuideSlot(k),PearlTone,9);
         }
         float row=GuideTray;
-        Pic("undo",Box(39,row,48,48));Zone(Box(39,row,62,65),()=>{if(!moving)BeginGuide();});
-        Icon("hint",Box(346,line,46,46));Zone(Box(346,line,62,54),GuidePrompt);
-        Fill(Box(351,row,44,44),Col(0x356078),22,true);
-        Pic("guideIcons",Box(351,row,26,26),uv:Cell(save.sound?2:3,2,2));
-        Zone(Box(351,row,62,65),()=>{save.sound=!save.sound;dirty=true;Commit();});
+        PearlButton(8,40,row,49,()=>{if(!moving)BeginGuide();});
+        PearlButton(7,layout.Right-39,line,43,GuidePrompt);
+        PearlButton(24,350,row,49,()=>{save.sound=!save.sound;dirty=true;Commit();},save.sound);
     }
     void GuidePrompt(){missed=-1;guideHint=Time.unscaledTime;Tone(733,.12f,.04f);}
-    Rect GuideSlot(int k)=>Box(195+(k-1.5f)*47.68f,GuideTray,43.68f,46.3f);
+    Rect GuideSlot(int k)=>Box(195+(k-1.5f)*53,GuideTray,48,55);
     (RawImage stone,RawImage face) GuideTile(int face,Rect r,bool onBoard=false){
         var stone=onBoard?BoardStone(r):Pic("porcelain",r);
         var mark=Pic("tile"+face,Fit(Grow(r,-r.width*.07f),1));

@@ -21,9 +21,9 @@ public partial class BloomGame {
     Color PearlDim=>Color.Lerp(PearlFace,PearlInk,.72f);
     Color PearlAction=>Col(Pales[Theme]);
     readonly System.Collections.Generic.Dictionary<Vector4,Material> casts=new System.Collections.Generic.Dictionary<Vector4,Material>();
-    void Shadow(Rect r,float radius,float blur,float offset,Color shade){
+    void Shadow(Rect r,float radius,float blur,float offset,Color shade,bool arch=false){
         float pad=blur*1.06f;
-        var key=new Vector4(r.width/r.height,radius/r.height,blur/r.height,pad/r.height);
+        var key=new Vector4((arch?-1:1)*r.width/r.height,radius/r.height,blur/r.height,pad/r.height);
         if(!casts.TryGetValue(key,out var cast)){
             cast=new Material(shader);cast.SetVector("_Cast",key);casts.Add(key,cast);
         }

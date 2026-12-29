@@ -7,11 +7,32 @@ using UnityEngine;
 
 namespace SatinBloom {
 public partial class BloomGame {
+    // Per-layer uniforms are reused between pages, never allocated per frame.
+    readonly Dictionary<int,Material> cardPaints=new Dictionary<int,Material>();
+    Material CardSurface(int slot,Rect r,float radius,float artRatio=0){
+        if(!cardPaints.TryGetValue(slot,out var mat)){
+            mat=new Material(shader);cardPaints.Add(slot,mat);
+        }
+        mat.SetVector("_Shape",new Vector4(radius/r.height,r.width/r.height,1,1));
+        var fitted=artRatio>0?Fit(Grow(r,-2),artRatio):r;
+        float w=r.width/fitted.width,h=r.height/fitted.height;
+        mat.SetVector("_Paint",new Vector4(0,1,0,0));
+        mat.SetVector("_Crop",new Vector4((1-w)*.5f,(1-h)*.5f,w,h));
+        mat.SetFloat("_Focus",0);
+        return mat;
+    }
+    void FavoriteControl(float x,float y,bool active,Action tap,bool filter=false){
+        var box=Box(x,y,46,46);
+        IconSurface(box,active?PearlAccent:PearlFace);
+        Pearl(filter&&active?18:12,Grow(box,-6.5f),-1,filter||active);
+        Zone(Grow(box,3),tap,filter?"filter":"favorite");
+    }
     sealed class AlbumCard {
         public string id;
         public int offset,first,last;
         public Vector2[] local;
         public Color[] colors;
+        public Material paper,figure;
         public MobileFrame.DeckPose pose;
     }
     readonly List<AlbumCard> deck=new List<AlbumCard>(5);
@@ -48,17 +69,19 @@ public partial class BloomGame {
     }
     void AddAlbumCard(int who,string id,int offset,Rect r){
         var card=new AlbumCard{id=id,offset=offset,first=usedImages};
-        Shadow(r,22,18,9,Col(0x103047,.24f));
-        Fill(r,PearlFace,22);
-        Fill(Grow(r,-3),Col(0xe3c48d),19);
-        Fill(Grow(r,-4.6f),Cream,18);
+        Shadow(r,22,18,9,Col(0x103047,.24f),true);
+        Pic(null,r,PearlFace,22,true);
+        Pic(null,Grow(r,-3),Col(0xe3c48d),19,true);
+        Pic(null,Grow(r,-4.6f),PearlFace,18,true);
         var frame=Grow(r,-8);
-        Pic("paper"+who,frame,White,16,true);
-        Pic("arch",Grow(frame,3),Fade(White,.85f));
+        int slot=(offset+2)*2;
+        card.paper=CardSurface(slot,frame,15);
+        Pic("paper"+who,frame).material=card.paper;
+        Pic("arch",Grow(frame,3),Fade(White,.85f),17,true);
         string key=Preview(id);
         var tex=Art(key);
-        var area=Grow(frame,-6);
-        Pic(key,Fit(area,tex.width/(float)tex.height));
+        card.figure=CardSurface(slot+1,frame,15,tex.width/(float)tex.height);
+        Pic(key,frame).material=card.figure;
         card.last=usedImages-1;
         int n=usedImages-card.first;
         card.local=new Vector2[n];card.colors=new Color[n];
@@ -96,6 +119,9 @@ public partial class BloomGame {
             var at=new Vector2(c.pose.x,-c.pose.y);
             var angle=Quaternion.Euler(0,0,c.pose.angle);
             float k=c.pose.size,alpha=c.pose.opacity;
+            float focus=1.85f*scale*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,1,side));
+            c.paper.SetFloat("_Focus",focus);
+            c.figure.SetFloat("_Focus",focus);
             for(int j=c.first;j<=c.last;j++){
                 int index=j-c.first;
                 var layer=images[j];var tr=layer.rectTransform;
@@ -126,7 +152,7 @@ public partial class BloomGame {
         anim.Add(MoveDeck);
         Header(person.name,person.title);
         bool favorite=save.favorites.Contains(id);
-        Btn(favorite?"♥":"♡",layout.Right-38,layout.Top+47,46,Favorite,favorite,43);
+        FavoriteControl(layout.Right-38,layout.Top+47,favorite,Favorite);
         float info=frame.yMax+47,action=info+64;
         float span=Mathf.Min(153,layout.content.width*.35f);
         if(ids.Length>1){
@@ -136,11 +162,9 @@ public partial class BloomGame {
         Txt(LookLabel(who,id),Box(195,info-12,207,31),21,PearlInk);
         Txt((index+1)+"   /   "+ids.Length,Box(195,info+16,190,24),15,PearlDim,false);
         bool chosen=PickCover(who)==id;
-        Medallion("cameo",195-span,action,PlayVoice,46,false,L("语音","Voice"));
         Btn(chosen?L("当前封面","On cover"):L("选为封面","Set cover"),195,action,174,()=>{
             save.displayed[who]=id;Commit();dirty=true;
         },!chosen,50);
-        Medallion("wand",195+span,action,()=>OpenPicture(who,id),46,false,L("放大","Zoom"));
     }
 }
 }

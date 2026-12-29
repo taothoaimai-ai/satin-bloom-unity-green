@@ -61,11 +61,25 @@ public partial class BloomGame {
             var ranks=Filtered(who).Select(PrintRank).ToArray();
             Verify(ranks.SequenceEqual(ranks.OrderBy(r=>r)),"mixed gallery sort "+who);
         }
-        Press(new Vector2(192,420));Release(new Vector2(192,420));
+        Verify(taps.Count==1&&taps[0].key=="enter","only Come Closer");
+        Press(new Vector2(195,EnterY));Release(new Vector2(195,EnterY));
+        while(warming||dirty)yield return null;
+        yield return endFrame;Verify(route=="Map","return to map");
+        Verify(taps.Any(z=>z.key=="icon18"),"map book button after load");
+        var bookButton=taps.Last(z=>z.key=="icon18").rect.center;
+        Press(bookButton);Release(bookButton);
         yield return new WaitForSecondsRealtime(.76f);yield return endFrame;
         Verify(route=="Collection","enter");Shot("index");
         var cover=taps.First(x=>x.key==data.people[0].name).rect.center;Press(cover);Release(cover);yield return new WaitForSecondsRealtime(.75f);yield return endFrame;
         Verify(route=="Outfits","role");Shot("outfits");
+        Verify(deck.Count>=3&&deck.All(c=>c.paper.shader.isSupported&&
+            (c.offset==0?c.figure.GetFloat("_Focus")==0:c.figure.GetFloat("_Focus")>0)),"focused front");
+        Verify(!taps.Any(z=>z.key=="cameo"||z.key=="wand")&&taps.Any(z=>z.key=="favorite"),"pearl controls");
+        var heart=taps.Single(z=>z.key=="favorite").rect.center;
+        Press(heart);Release(heart);yield return null;yield return endFrame;
+        Verify(save.favorites.Contains(save.portraitId),"favorite on");Shot("favorite");
+        Press(heart);Release(heart);yield return null;yield return endFrame;
+        Verify(!save.favorites.Contains(save.portraitId),"favorite off");
         var point=layout.DeckCard.center;
         var ordered=Filtered(0);
         int from=Array.IndexOf(ordered,save.portraitId);

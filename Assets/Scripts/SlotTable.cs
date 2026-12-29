@@ -252,7 +252,7 @@ public partial class BloomGame {
         float sky=layout.sky;
         float h=Mathf.Min(layout.content.width*1.93f,layout.content.height*.89f,(sky-38)*.64f/(points[1]/100));
         float y=layout.Top+Mathf.Clamp(sky*(who==10?.39f:.434f)-h*points[1]/100,-h*.061f,sky*.09f);
-        Rect hero=Box(195+(50-points[0])*h*.0055f,y+h*.5f,h*.55f,h);
+        Rect hero=Box(layout.content.center.x,y+h*.5f,h*.55f,h);
         if(peeking){
             Fill(layout.screen,Fade(Deep,.75f));
             hero=Fit(Box(195,422,layout.content.width*.93f,Mathf.Min(layout.content.height*.92f,layout.content.width*1.69f)),.55f);

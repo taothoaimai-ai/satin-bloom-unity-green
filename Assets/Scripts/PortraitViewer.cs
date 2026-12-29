@@ -113,17 +113,15 @@ public partial class BloomGame {
         Zone(Box(195,338,348,511),()=>OpenPicture(i,id),"enlarge");
         Medallion("book",36,42,Back,44);
         Label(LookLabel(i,id),39,19,Gold);
-        Btn(save.favorites.Contains(id)?"♥":"♡",351,42,51,Favorite,save.favorites.Contains(id),43);
+        FavoriteControl(351,42,save.favorites.Contains(id),Favorite);
         NamePlate(i,195,636,260);
         Btn("‹",35,635,46,()=>Turn(-1),false,45);
         Btn("›",355,635,46,()=>Turn(1),false,45);
         Label((Array.IndexOf(ids,id)+1)+"   /   "+ids.Length,688,14,Gold);
-        Medallion("cameo",54,763,PlayVoice,50,false,L("语音","Voice"));
         bool active=Preferred(i)==id;
         Btn(active?L("当前封面","On cover"):L("设为封面","Set cover"),195,769,164,()=>{
             save.displayed[i]=id;Commit();dirty=true;
         },!active,48);
-        Medallion("wand",335,763,()=>Zoom(2,new Vector2(195,422)),50,false,L("放大","Zoom"));
     }
 }
 }

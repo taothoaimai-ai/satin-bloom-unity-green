@@ -79,7 +79,7 @@ public partial class BloomGame : MonoBehaviour {
     void EndDraw(){
         for(int i=usedImages;i<images.Count;i++)if(images[i].gameObject.activeSelf)images[i].gameObject.SetActive(false);
         for(int i=usedText;i<labels.Count;i++)if(labels[i].gameObject.activeSelf)labels[i].gameObject.SetActive(false);
-        foreach(var key in cache.Keys.Where(k=>!shown.Contains(k)&&(cache.Count>44||k.EndsWith("Garden")||k.StartsWith("pearl")||k.StartsWith("Thumbs/")||k.StartsWith("hero")||k.StartsWith("silk")||k.StartsWith("lace")||k.StartsWith("paper")||k.StartsWith("stage"))).ToArray()){
+        foreach(var key in cache.Keys.Where(k=>!shown.Contains(k)&&!warmArt.Contains(k)&&(cache.Count>44||k.EndsWith("Garden")||k.StartsWith("pearl")||k.StartsWith("Thumbs/")||k.StartsWith("hero")||k.StartsWith("silk")||k.StartsWith("lace")||k.StartsWith("paper")||k.StartsWith("stage"))).ToArray()){
             Destroy(cache[key]);cache.Remove(key);
         }
     }
@@ -124,13 +124,13 @@ public partial class BloomGame : MonoBehaviour {
     Text Txt(string s,Rect r,float size,Color? tint=null,bool bold=true,TextAnchor align=TextAnchor.MiddleCenter){
         var a=Element(labels,usedText++,r);
         bool foreign=s.Any(c=>c>=0x2e80);
-        a.font=foreign&&alt?alt:s.Any(c=>c>0x2100)?regular:face;
+        a.font=foreign&&alt?alt:s.Any(c=>!face.HasCharacter(c)&&c!='\n')?regular:face;
         a.lineSpacing=1;a.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;a.text=s;a.color=tint??Cream;
         a.fontSize=(int)(size*2);a.alignment=align;a.horizontalOverflow=HorizontalWrapMode.Wrap;
         a.verticalOverflow=VerticalWrapMode.Truncate;a.resizeTextForBestFit=true;
         a.resizeTextMaxSize=(int)(size*2);a.resizeTextMinSize=(int)Math.Max(16,size*1.25f);
         a.rectTransform.sizeDelta=r.size*2;a.rectTransform.localScale=Vector3.one*.5f;
-        if(foreign&&align!=TextAnchor.UpperLeft&&(route=="Map"||route=="Themes"||route=="Settings"||route=="Table"))
+        if(foreign&&align!=TextAnchor.UpperLeft)
             a.rectTransform.anchoredPosition+=Vector2.up*(size*.098f);
         return a;
     }

@@ -51,15 +51,24 @@ public partial class BloomGame : MonoBehaviour {
     void Awake(){
         Application.targetFrameRate=60;QualitySettings.vSyncCount=0;
         var args=Environment.GetCommandLineArgs();
+        int styleFlag=Array.IndexOf(args,"-rewardFrame");
+        if(styleFlag>=0&&styleFlag+1<args.Length&&int.TryParse(args[styleFlag+1],out int style))
+            rewardFrame=Mathf.Clamp(style,0,3);
         int q=Array.IndexOf(args,"-bloomQa");
         if(q>=0&&q+1<args.Length){qa=args[q+1];Application.runInBackground=true;SimulateInsets(args);}
         data=Catalog.Current=JsonUtility.FromJson<Catalog>(Resources.Load<TextAsset>("Bloom").text);
         portraits=JsonUtility.FromJson<Portfolio>(Resources.Load<TextAsset>("Portraits").text).items;
         string dir=qa==null?Application.persistentDataPath:Path.Combine(qa,"testsave");
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-        if(qa==null)dir=Path.GetFullPath(Path.Combine(Application.dataPath,"..","Saves"));
+        bool previewAlbum=qa==null&&Array.IndexOf(args,"-galleryPreview")>=0;
+        if(qa==null)dir=Path.GetFullPath(Path.Combine(Application.dataPath,"..",previewAlbum?"GalleryPreview":"Saves"));
 #endif
         store=new ProgressStore(dir);save=store.Read();
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        if(previewAlbum){
+            save.cleared=data.levels.Length;save.intro=true;save.route="Collection";
+        }
+#endif
         if(save.displayed==null||save.displayed.Length!=data.people.Length)save.displayed=new string[data.people.Length];
         save.favorites=save.favorites??new List<string>();
         save.person=Mathf.Clamp(save.person,0,data.people.Length-1);
@@ -76,16 +85,19 @@ public partial class BloomGame : MonoBehaviour {
         if(music.clip&&!save.musicOff)music.Play();
         CreateUI();since=Time.unscaledTime;
         InitSlots();
-        if(route=="Guide")BeginGuide(true);
+        if(qa==null&&route!="Title"){
+            resumePage=route;
+            route="Title";
+        }
 #if UNITY_STANDALONE_WIN
-        else if(qa==null&&Array.IndexOf(args,"-bloomIntro")>=0)BeginGuide();
+        if(qa==null&&Array.IndexOf(args,"-bloomIntro")>=0){resumePage=null;BeginGuide();}
 #endif
         if(qa!=null&&Array.IndexOf(args,"-slotCheck")>=0){StartCoroutine(InspectSlots());return;}
         if(qa!=null)StartCoroutine(Inspect());
     }
     void Commit(){
         if(store==null||save==null)return;
-        save.route=route;store.Write(save);
+        save.route=route=="Title"&&resumePage!=null?resumePage:route;store.Write(save);
     }
     void OnApplicationPause(bool pause){if(pause){CancelTouch();Commit();}}
     void OnApplicationFocus(bool active){if(!active){CancelTouch();Commit();}}
@@ -93,7 +105,7 @@ public partial class BloomGame : MonoBehaviour {
     void OnDestroy(){
         foreach(var material in portraitsById.Values)Destroy(material);
         if(gardenDepth)Destroy(gardenDepth);
-        if(foldArt)Destroy(foldArt);
+        if(sealArt)Destroy(sealArt);
         if(reverseArt)Destroy(reverseArt);
         if(sweepArt)Destroy(sweepArt);
         if(clearTile)Destroy(clearTile);
@@ -103,6 +115,7 @@ public partial class BloomGame : MonoBehaviour {
         if(homeMist)Destroy(homeMist);
         if(homeShadow)Destroy(homeShadow);
         if(veil)Destroy(veil);
+        foreach(var material in cardPaints.Values)Destroy(material);
         foreach(var material in casts.Values)Destroy(material);
         foreach(var material in paints.Values)Destroy(material);
 
@@ -123,7 +136,7 @@ public partial class BloomGame : MonoBehaviour {
         dirty=true;Commit();
     }
     void Back(){
-        if(bare)return;
+        if(bare||warming)return;
         if(videoFlow.Busy){CancelVideo();return;}
         if(sheet=="casting"){FinishSpell();return;}
         if(moving)return;
@@ -136,11 +149,12 @@ public partial class BloomGame : MonoBehaviour {
         if(route=="Table"){OpenMap();return;}
         if(route=="Viewer")Go("Outfits");
         else if(route=="Outfits")Go("Collection");
+        else if(route=="Collection")Go("Map");
         else if(route!="Title")Go("Title");
     }
     Vector2 Point(Vector2 v)=>layout.Local(v);
     void Press(Vector2 pos){
-        if(((bare||InDeck)&&dirty)||(route=="Guide"&&(moving||dirty))){CancelTouch();return;}
+        if(warming||(route=="Title"&&dirty)||((bare||InDeck)&&dirty)||(route=="Guide"&&(moving||dirty))){CancelTouch();return;}
         if(!layout.safe.Contains(pos)){CancelTouch();return;}
         lastContact=Time.unscaledTime;pointerAim=new Vector2(Mathf.Clamp(pos.x/195-1,-1,1),Mathf.Clamp((pos.y-422)*2/layout.content.height,-1,1));
         pressedTile=Hit(pos);scrollStart=scroll;
@@ -249,6 +263,7 @@ public partial class BloomGame : MonoBehaviour {
         bool endedSpell=sheet=="casting"&&Time.unscaledTime>=spellEnd;
         if(endedSpell)FinishSpell();
         if(route=="Table"&&sheet==""&&play!=null&&!play.done){
+            if(warmArt.Count>0)warmArt.Clear();
             if(!waiting&&(play.timeLimit<=0||!moving&&!peeking)){
                 int before=Mathf.CeilToInt(play.SecondsLeft);
                 play.duration+=Time.unscaledDeltaTime;

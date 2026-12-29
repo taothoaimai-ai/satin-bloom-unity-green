@@ -87,10 +87,23 @@ public partial class BloomGame {
             while(moving||dirty)yield return null;
             yield return frame;
         }
-        yield return Wait(.6f);Shot("intro");Tap(346,layout.buttons);
-        yield return Wait(.16f);Verify(route=="Settings","settings");Shot("settings");Tap(layout.Left+36,layout.Top+47);
-        yield return Wait(.15f);Tap(192,layout.Bottom-133);
-        yield return Wait(.16f);Verify(route=="Guide"&&FirstVisit&&luin.Pan<.03f,"first guide");Shot("guide-open");
+        yield return Wait(.6f);Shot("intro");
+        Verify(taps.Count==1&&taps[0].key=="enter","single title action");
+        Tap(195,EnterY);
+        Verify(warming,"loading starts");
+        float prior=0;bool captured=false;
+        while(warming){
+            yield return frame;
+            Verify(loaded>=prior&&loaded<=1,"real progress");
+            if(!captured&&loaded>.48f&&loaded<1){
+                Shot("loading");Tap(195,EnterY);Verify(warming&&route=="Title","loading guard");
+                captured=true;
+            }
+            prior=loaded;
+        }
+        yield return frame;
+        Verify(route=="Guide"&&FirstVisit&&loaded==1&&captured&&cache.ContainsKey("Board/tile"),"first guide");Shot("guide-open");
+        Debug.Log("BOOT PASS single entry, warm assets, monotonic progress, repeated input");
         Verify(Hands()==1&&guidePieces.All(p=>p.stone.material==p.stone.defaultMaterial),"hand only, normal tile material");
         Verify(!images.Take(usedImages).Any(im=>im.texture.name=="Board/next"),"no gold tutorial slot");
         var character=rig.GetComponent<RectTransform>();
@@ -280,6 +293,15 @@ public partial class BloomGame {
         }
         yield return Wait(.42f);Verify(play.done&&save.cleared==1,"clear");Shot("win-turn");
         yield return Wait(.78f);Shot("win");save.sound=false;
+        IEnumerator FrameSamples(string prefix){
+            for(int k=0;k<4;k++){
+                rewardFrame=k;dirty=true;yield return null;yield return frame;
+                Verify(sealArt.shader.isSupported,"reward shader");
+                Shot(prefix+"-"+k);
+            }
+            rewardFrame=0;dirty=true;yield return frame;
+        }
+        yield return FrameSamples("win");
         Tap(195,400);yield return Wait(.3f);
         Verify(bare&&sheet=="win"&&detailId=="hero0","win portrait");Shot("portrait-full");
         Tap(195,422);yield return Wait(.18f);Back();
@@ -497,7 +519,8 @@ public partial class BloomGame {
         PreviewFromShelf(26);yield return Wait(.2f);Shot("western-cove");
         save.cleared=25;Fixture(0);play.level=24;play.mode=0;play.firstClear=true;play.done=true;sheet="win";dirty=true;
         yield return Wait(.13f);Shot("moon-back");yield return Wait(.29f);Shot("moon-turn");
-        yield return Wait(.22f);Shot("moon-light");yield return Wait(.48f);Shot("moon");Verify(images.Take(usedImages).Any(im=>im.texture.name=="moonWash"),"repeat art");
+        yield return Wait(.22f);Shot("moon-light");yield return Wait(.48f);Shot("moon");Verify(images.Take(usedImages).Any(im=>im.texture.name=="pearlWash"+Theme),"repeat art");
+        yield return FrameSamples("moon");
         save.chinese=false;dirty=true;yield return Wait(.2f);Shot("moon-en");save.chinese=true;
         var extra=printBook.levels.First(t=>portraits.Any(p=>p.id==t.id));
         play.level=extra.level;save.cleared=extra.level+1;dirty=true;

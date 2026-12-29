@@ -69,9 +69,11 @@ public struct MobileFrame {
             double rad=angle*System.Math.PI/180;
             float sin=(float)System.Math.Sin(rad),cos=(float)System.Math.Cos(rad);
             float dx=pt.x-x,dy=pt.y-y;
-            float h=Mathf.Max(0,System.Math.Abs(dx*cos-dy*sin)/size-card.width*.5f+22);
-            float v=Mathf.Max(0,System.Math.Abs(dx*sin+dy*cos)/size-card.height*.5f+22);
-            return h*h+v*v<=22*22;
+            float localY=(dx*sin+dy*cos)/size;
+            float radius=localY<0?Mathf.Min(card.width,card.height)*.5f:22;
+            float h=Mathf.Max(0,System.Math.Abs(dx*cos-dy*sin)/size-card.width*.5f+radius);
+            float v=Mathf.Max(0,System.Math.Abs(localY)-card.height*.5f+radius);
+            return h*h+v*v<=radius*radius;
         }
     }
     public DeckPose CardPose(float position,float entry){
