@@ -1,5 +1,5 @@
 // [INPUT]: 正式题库、闯关编排、激励接口与回弹曲线。
-// [OUTPUT]: 逐关验解、轻运镜、全身飞行和技能、激励测试与 288 关对照表。
+// [OUTPUT]: 逐关验解、轻运镜、全身飞行和技能、激励及局间广告测试与 288 关对照表。
 // [POS]: GitHub 托管机检查，无广告 SDK 或实际广告请求。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using System;
@@ -14,6 +14,31 @@ static class CampaignChecks {
     static readonly string[] Names={"普通","钥匙","风车","星牌","夹层","出牌盒","翻面","盲盒","爆竹","窗帘"};
     static void Check(bool ok,string name){
         if(!ok)throw new Exception("Campaign: "+name);
+    }
+    sealed class BreakAd : ILevelInterstitial {
+        public bool Ready {get;set;}
+        public Action close;
+        public void Show(Action done)=>close=done;
+    }
+    static void CheckBreaks(){
+        var placement=new LevelBreaks();
+        var ad=new BreakAd();
+        var level=new SlotGame{level=2,mode=0,done=true,firstClear=true};
+        for(int i=0;i<3;i++)placement.FirstClear();
+        Check(!placement.Begin(ad,level,130,true),"no fill");
+        ad.Ready=true;
+        Check(!placement.Begin(ad,level,130,true),"opening protection");
+        level.level=3;
+        Check(!placement.Begin(ad,level,119,true)&&!placement.Begin(ad,level,131,false),"cooldown and opt out");
+        Check(placement.Begin(ad,level,132,true)&&placement.Busy,"level break");
+        ad.close();ad.close();
+        Check(placement.Completed(.01f,135)&&!placement.Completed(.01f,136),"single continuation");
+        placement.Rewarded(150);
+        for(int i=0;i<3;i++)placement.FirstClear();
+        Check(!placement.Begin(ad,level,269,true)&&placement.Begin(ad,level,270,true),"reward spacing");
+        Check(!placement.Completed(.01f,271),"ignore stale close");
+        ad.close();
+        Check(placement.Completed(.01f,272),"resume after close");
     }
     static T Reload<T>(T value){
         var json=new JsonSerializerOptions{IncludeFields=true,IgnoreReadOnlyProperties=true};
@@ -241,5 +266,6 @@ static class CampaignChecks {
         Check(Math.Abs(TileMotion.Scale(1)-1)<.001&&TileMotion.Travel(1)==1&&TileMotion.Lift(1)==0,"landing");
         Console.WriteLine("CAMPAIGN PASS 3 x 288 playable deals, 12-48 tiles, 9 mechanics, retries, save reload, replay and bounce");
         RewardChecks(book);
+        CheckBreaks();
     }
 }
