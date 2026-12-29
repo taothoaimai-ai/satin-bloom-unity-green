@@ -20,8 +20,12 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Test safe areas, slot mechanics, feedback and video rewards
         run: dotnet run --configuration Release --project Tools/MobileChecks
+      - name: Render gallery and tray layout from the tested coordinates
+        run: google-chrome --headless --disable-gpu --no-first-run --window-size=806,570 --force-device-scale-factor=2 --screenshot=AlbumLayout.png "file://$PWD/AlbumLayout.html"
       - uses: actions/upload-artifact@v4
         with:
           name: team-playthrough
-          path: SatinBloom-288.csv
+          path: |
+            SatinBloom-288.csv
+            AlbumLayout.png
           if-no-files-found: error

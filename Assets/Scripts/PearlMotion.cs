@@ -31,7 +31,7 @@ public partial class BloomGame {
         if(route=="Map")page+="|"+SelectedLevel;
         if(sheet=="companions")page+="|"+partnerPage;
         if(route=="Collection")page+="|"+save.shelfPage;
-        if(route=="Outfits")page+="|"+lookPage;
+        if(route=="Outfits")page+="|"+save.person;
         if(route=="Viewer")page+="|"+save.portraitId;
         if(page==springPage)return;
         springPage=page;pageStart=Time.unscaledTime;springDown=-1;

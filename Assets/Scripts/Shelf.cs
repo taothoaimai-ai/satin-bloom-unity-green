@@ -113,7 +113,7 @@ public partial class BloomGame {
         var chars=Characters();
         if(save.favoritesOnly&&!chars.Contains(i)){if(chars.Length==0){Go("Collection");return;}i=chars[direction>0?0:chars.Length-1];}
         if(!save.Has(i)){PreviewFromShelf(i);return;}
-        lookPage=0;save.person=i;save.shelfPage=Math.Max(0,Array.IndexOf(chars,i)/9);Go("Outfits");
+        save.person=i;save.portraitId=PickCover(i);deckOffset=0;line=0;save.shelfPage=Math.Max(0,Array.IndexOf(chars,i)/9);Go("Outfits");
     }
     void Page(int d){
         int n=Math.Max(1,(Characters().Length+8)/9);
@@ -181,26 +181,7 @@ public partial class BloomGame {
         if(idx<Group(i).Length)return L("自选 ","Portrait ")+(idx+1).ToString("00");
         return data.people[i].OutfitName(data.people[i].styles[idx-Group(i).Length]);
     }
-    void Outfits(){
-        int i=save.person;var p=data.people[i];
-        Pic("pearlWash"+Theme,layout.screen);
-        Header(p.name,p.title);Medallion("book",layout.Right-39,layout.Top+47,()=>Go("Collection"),43);
-        var inventory=Filtered(i);int n=0;
-        int pages=Math.Max(1,(inventory.Length+8)/9);lookPage=Mathf.Clamp(lookPage,0,pages-1);
-        var ids=inventory.Skip(9*lookPage).Take(9).ToArray();
-        int cols=ids.Length<=6?2:3;
-        float w=(cols==2?155:107)*Mathf.Min(1.2f,layout.content.width/390),h=cols==2?194:195;
-        int rows=(ids.Length+cols-1)/cols;
-        h=Mathf.Min(h,(layout.content.height-219)/rows-12);
-        foreach(string id in ids){
-            int row=n/cols;int rowItems=Math.Min(cols,ids.Length-row*cols);
-            var r=Box(195+(n%cols-(rowItems-1)*.5f)*(w+13),424+(row-(rows-1)*.5f)*(h+12),w,h);
-            SmallCard(i,id,r,LookLabel(i,id),PickCover(i)==id,n);
-            string current=id;Zone(Grow(r,3),()=>{Show(current);OpenPicture(i,current);},id);n++;
-        }
-        if(pages>1)Pager(()=>{lookPage=(lookPage+pages-1)%pages;dirty=true;},()=>{lookPage=(lookPage+1)%pages;dirty=true;},(lookPage+1)+" / "+pages+"  ·  "+inventory.Length+L(" 张"," prints"));
-        else Pager(()=>Turn(-1),()=>Turn(1),ids.Length+L(" 张立绘"," portraits"));
-    }
+
 }
 }
 

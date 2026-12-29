@@ -124,27 +124,36 @@ public partial class BloomGame {
         cells=all.Select(i=>Box(x0+X(i)*.5f*px,HeightAt(i),73.4f*size,88.4f*size)).ToArray();
         depthOrder=all.OrderBy(i=>p.Z(i)*10000+Y(i)*100+X(i)).ToArray();
     }
-    Rect Rack=>Box(195+(play.FourSlotRound&&play.capacity<6?25:36)*layout.Unit,layout.tray,232*layout.Unit,75*layout.Unit);
+    Rect Rack=>Box(195+36*layout.Unit,layout.tray,232*layout.Unit,75*layout.Unit);
     Rect Slot(int k){
+        if(play.FourSlotRound)return layout.RackCell(play.capacity,k);
         int count=Mathf.Max(4,play.capacity);
         float u=layout.Unit,step=224*u/count;
         float w=step-6*u;
         return Box(Rack.center.x+(k-(count-1)*.5f)*step,layout.tray,w,w*1.22f);
     }
-    Rect ExtendButton=>Box(Rack.xMax+18*layout.Unit,layout.tray,32*layout.Unit,44*layout.Unit);
+    Rect ExtendButton=>layout.RackCell(play.capacity,play.capacity);
     void DrawRack(){
         float u=layout.Unit;
-        SoftControl(Rack,20*u,PearlGlass);
+        if(!play.FourSlotRound)SoftControl(Rack,20*u,PearlGlass);
         for(int n=0;n<play.capacity;n++){
-            var r=Slot(n);Fill(r,Color.Lerp(PearlTone,PearlInk,.06f),10*u);
-            r.y+=1.6f*u; r.height-=1.6f*u;Fill(r,PearlTone,10*u);
+            var r=Slot(n);
+            if(play.FourSlotRound){
+                Shadow(r,9*u,4*u,2*u,Fade(Deep,.2f));
+                Fill(r,Fade(PearlTone,.91f),9*u);
+            }else{
+                Fill(r,Color.Lerp(PearlTone,PearlInk,.06f),10*u);
+                r.y+=1.6f*u;r.height-=1.6f*u;Fill(r,PearlTone,10*u);
+            }
         }
         if(play.CanExpand){
             var add=ExtendButton;
-            SoftControl(add,14*u,PearlFace);
-            Pearl(35,Box(add.center.x,add.center.y+4*u,28*u,28*u));
-            AdBadge(add.center.x+4*u,add.y+2*u);
-            Zone(Box(add.center.x,add.center.y,39*u,62*u),()=>Watch(VideoPlacement.ExtraSlot),"expand-rack");
+            Fill(add,Fade(Color.Lerp(PearlAccent,PearlFace,.31f),.62f),9*u);
+            float side=add.width*.76f;
+            Pearl(35,Box(add.center.x,add.center.y,side,side));
+            var badge=layout.ExpansionBadge(play.capacity);
+            AdBadge(badge.center.x,badge.center.y);
+            Zone(layout.ExpansionHit(play.capacity),()=>Watch(VideoPlacement.ExtraSlot),"expand-rack");
         }
         if(SkillAvailable)SpellButton();
         else {

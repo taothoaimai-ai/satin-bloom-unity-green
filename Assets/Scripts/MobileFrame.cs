@@ -39,6 +39,57 @@ public struct MobileFrame {
     public float VersionLabel=>753-39*Compact;
     public Rect NameZone=>new Rect(Left+9,board.yMin-56*Unit,163*Unit,52*Unit);
     public Rect TrayZone=>new Rect(195-158*Unit,tray-41*Unit,316*Unit,82*Unit);
+    // The expansion card reserves one place, never a playable slot.
+    public Rect RackCell(int capacity,int index){
+        int count=capacity<5?5:6;
+        float pitch=258*Unit/count,w=pitch-5.5f*Unit;
+        float cx=195+40*Unit+(index-(count-1)*.5f)*pitch;
+        return new Rect(cx-w*.5f,tray-w*.61f,w,w*1.22f);
+    }
+    public Rect ExpansionHit(int capacity){
+        var cell=RackCell(capacity,capacity);
+        return new Rect(cell.x-1.5f*Unit,cell.y-3*Unit,cell.width+11*Unit,cell.height+11*Unit);
+    }
+    public Rect ExpansionBadge(int capacity){
+        var slot=RackCell(capacity,capacity);
+        return new Rect(slot.xMax-15*Unit,slot.yMax-14.5f*Unit,24*Unit,21*Unit);
+    }
+    public Rect DeckCard{
+        get{
+            float w=Mathf.Min(content.width*.68f,(content.height-246)*.62f);
+            float h=w/.62f;
+            return new Rect(195-w*.5f,422-29-h*.5f,w,h);
+        }
+    }
+    public float DeckPitch=>content.width*.41f;
+    public struct DeckPose {
+        public float x,y,angle,size,opacity;
+        public bool Contains(Rect card,Vector2 pt){
+            if(size<=0||opacity<.01f)return false;
+            double rad=angle*System.Math.PI/180;
+            float sin=(float)System.Math.Sin(rad),cos=(float)System.Math.Cos(rad);
+            float dx=pt.x-x,dy=pt.y-y;
+            float h=Mathf.Max(0,System.Math.Abs(dx*cos-dy*sin)/size-card.width*.5f+22);
+            float v=Mathf.Max(0,System.Math.Abs(dx*sin+dy*cos)/size-card.height*.5f+22);
+            return h*h+v*v<=22*22;
+        }
+    }
+    public DeckPose CardPose(float position,float entry){
+        float d=System.Math.Abs(position),side=Mathf.Min(1,d);
+        float fade=Mathf.Min(1,Mathf.Max(0,(d-1)*2));
+        float opacity=1-fade*fade*(3-2*fade);
+        // Separate the two leading edges just before the cards change depth.
+        float slide=position;
+        if(d<1)slide+=.25f*(float)System.Math.Sin(System.Math.PI*position);
+        return new DeckPose{
+            x=195+slide*DeckPitch*(1-.18f*entry),y=DeckCard.center.y+16*side+10*entry,
+            angle=-8*position,size=opacity<.001f?0:(1-.145f*side)*(1-.055f*entry),opacity=opacity
+        };
+    }
+    public static int CardIndex(int index,int step,int count){
+        if(count<=1)return 0;
+        return ((index+step)%count+count)%count;
+    }
     public Vector2 Local(Vector2 px)=>new Vector2((px.x-bounds.xMin)/scale,(bounds.yMax-px.y)/scale);
     public Vector2 Pixel(Vector2 local)=>new Vector2(bounds.xMin+local.x*scale,bounds.yMax-local.y*scale);
     public static MobileFrame Fit(int w,int h,Rect area,bool flexible){

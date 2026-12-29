@@ -8,6 +8,7 @@ using System.Text.Json;
 
 SlotChecks.Verify();
 CampaignChecks.Run();
+AlbumLayout.Write();
 
 // Small value-type and asset adapters for the calculation-only checks.
 // Rendering, input events and Unity serialization are tested in the player.

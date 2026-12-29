@@ -20,6 +20,32 @@ public static class SlotChecks {
             Rect safe=Rect.MinMaxRect(left,bottom,w-right,h-top);
             var f=MobileFrame.Fit(w,h,safe,flexible);
             void Check(bool ok){if(!ok)throw new Exception("Invalid mobile layout "+size+" "+trim+" "+flexible);}
+            for(int capacity=4;capacity<=6;capacity++){
+                var first=f.RackCell(capacity,0);var last=f.RackCell(capacity,capacity-1);
+                Check(first.xMin>f.SpellButton.xMax&&first.yMin>f.board.yMax&&last.xMax<f.Right);
+                if(capacity==6)continue;
+                var plus=f.RackCell(capacity,capacity);var hit=f.ExpansionHit(capacity);
+                var badge=f.ExpansionBadge(capacity);
+                Check(badge.center.x>plus.center.x&&badge.center.y>plus.center.y&&
+                      badge.xMax<hit.xMax&&badge.yMax<hit.yMax);
+                Check(plus.width==last.width&&plus.height==last.height&&plus.yMin==last.yMin);
+                Check(hit.xMin>last.xMax+1&&hit.xMax<f.Right&&hit.yMax<f.ToolY-30*f.Unit);
+            }
+            var card=f.DeckCard;
+            Check(card.yMin>f.Top+87&&card.yMax<f.Bottom-138&&card.xMin>f.Left+48);
+            Check(card.center.x+f.DeckPitch>card.xMax&&card.center.x+f.DeckPitch<f.Right);
+            var middle=f.CardPose(0,0);
+            foreach(int side in new[]{-1,1}){
+                var peek=f.CardPose(side,0);
+                var touch=new Vector2(peek.x,card.center.y);
+                Check(middle.Contains(card,card.center)&&!middle.Contains(card,touch)&&peek.Contains(card,touch));
+                Check(!f.CardPose(side*2,0).Contains(card,card.center));
+                Check(f.CardPose(side*.5f,0).size>peek.size&&peek.size<middle.size);
+            }
+            for(int n=1;n<=40;n++){
+                Check(MobileFrame.CardIndex(0,-1,n)==n-1&&MobileFrame.CardIndex(n-1,1,n)==0);
+                for(int i=0;i<n;i++)Check(MobileFrame.CardIndex(MobileFrame.CardIndex(i,1,n),-1,n)==i);
+            }
             var a=f.Pixel(f.content.min);var b=f.Pixel(f.content.max);
             Check(a.x>=left-.01f&&a.y<=h-top+.01f&&b.x<=w-right+.01f&&b.y>=bottom-.01f);
             Check(f.board.yMin>f.NameZone.yMax&&f.board.yMax<f.TrayZone.yMin);
@@ -53,7 +79,7 @@ public static class SlotChecks {
             else Check(f.content==new Rect(0,0,390,844));
             count++;
         }
-        Debug.Log("BLOOM MOBILE PASS "+count+" safe area layouts");
+        Debug.Log("BLOOM MOBILE PASS "+count+" safe area layouts, deck overlap and picking, index wrap, expansion slots and badges");
     }
     public static void Verify(){
         CheckFrames();

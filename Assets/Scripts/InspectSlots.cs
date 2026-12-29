@@ -46,8 +46,12 @@ public partial class BloomGame {
                 Verify(r.yMin>layout.NameZone.yMax&&r.yMax<layout.TrayZone.yMin,"board spacing");
                 Verify(layout.safe.Contains(r.min)&&layout.safe.Contains(r.max),"tile safe");
             }
-            if(play.CanExpand)Verify(ExtendButton.xMin>Rack.xMax&&layout.safe.Contains(ExtendButton.max)&&
-                ExtendButton.center.x-19.5f*layout.Unit>Slot(play.capacity-1).xMax,"separate slot and ad button");
+            if(play.CanExpand){
+                var add=ExtendButton;var last=Slot(play.capacity-1);
+                var hit=layout.ExpansionHit(play.capacity);
+                Verify(add.size==last.size&&add.center.y==last.center.y&&hit.xMin>last.xMax+1&&
+                       layout.safe.Contains(hit.max)&&hit.yMax<layout.ToolY-30*layout.Unit,"ad card follows tray");
+            }
             for(int j=0;j<play.capacity;j++)
                 Verify(layout.TrayZone.Contains(Slot(j).center)&&layout.safe.Contains(Slot(j).max),"tray safe");
         }
@@ -383,7 +387,8 @@ public partial class BloomGame {
         Tap(layout.Right-40*layout.Unit,layout.Top+46*layout.Unit);yield return Wait(.12f);Shot("expand-pause");
         Back();yield return Wait(.4f);
         Verify(sheet==""&&taps.Any(t=>t.key=="expand-rack"),"expand from board");Shot("expand-rack");
-        yield return Claim(ExtendButton.center.x,ExtendButton.center.y,VideoPlacement.ExtraSlot);
+        var badgeCenter=layout.ExpansionBadge(play.capacity).center;
+        yield return Claim(badgeCenter.x,badgeCenter.y,VideoPlacement.ExtraSlot);
         Verify(taps.All(t=>t.key!="expand-rack"),"button removed at cap");
         Verify(play.capacity==6&&play.extraSlots==2&&!play.CanExpand&&play.board.tray.Count==4,"six slots");CheckTable();Shot("six");
         Replay();yield return Wait(.2f);Verify(play.capacity==4&&play.extraSlots==0,"extra slots reset");
@@ -462,8 +467,8 @@ public partial class BloomGame {
         Positions();BeginReveal(RevealFor(play));dirty=true;yield return Wait(.6f);CheckTable();
         Verify(play.Left==20&&play.board.tray.Count==1,"reference snapshot");
         if(Screen.width==360&&Screen.height==754)
-            Verify(Mathf.Abs(cells[0].width*scale-73.4f)<.01f&&Mathf.Abs(Rack.width*scale-232)<.01f&&
-                Mathf.Abs(layout.Pixel(Rack.center).y-150.5f)<.01f,"Pearl reference dimensions");
+            Verify(Mathf.Abs(cells[0].width*scale-73.4f)<.01f&&Mathf.Abs(ExtendButton.width*scale-46.1f)<.01f&&
+                Mathf.Abs(layout.Pixel(ExtendButton.center).y-150.5f)<.01f,"Pearl reference dimensions");
         Shot("pearl-layout");
         play=campaignGame;palette=originalPalette;save.partner=originalPartner;Positions();
 #endif

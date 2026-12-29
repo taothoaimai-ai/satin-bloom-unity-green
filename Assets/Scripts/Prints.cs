@@ -43,7 +43,7 @@ public partial class BloomGame {
     PrintBook printBook;
     Dictionary<string,int> unlockedAfter;
     PearlGrid[] pearlGrids;
-    int printIndex,lookPage;
+    int printIndex;
     void ReadPrints(){
         printBook=JsonUtility.FromJson<PrintBook>(Resources.Load<TextAsset>("AlbumRewards").text);
         if(!save.orderedAlbum){save.legacyPrintCount=save.cleared;save.orderedAlbum=true;}

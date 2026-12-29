@@ -140,7 +140,7 @@ public partial class BloomGame : MonoBehaviour {
     }
     Vector2 Point(Vector2 v)=>layout.Local(v);
     void Press(Vector2 pos){
-        if((bare&&dirty)||(route=="Guide"&&(moving||dirty))){CancelTouch();return;}
+        if(((bare||InDeck)&&dirty)||(route=="Guide"&&(moving||dirty))){CancelTouch();return;}
         if(!layout.safe.Contains(pos)){CancelTouch();return;}
         lastContact=Time.unscaledTime;pointerAim=new Vector2(Mathf.Clamp(pos.x/195-1,-1,1),Mathf.Clamp((pos.y-422)*2/layout.content.height,-1,1));
         pressedTile=Hit(pos);scrollStart=scroll;
@@ -148,6 +148,11 @@ public partial class BloomGame : MonoBehaviour {
         for(int i=taps.Count-1;i>=0;i--){
             if(!taps[i].rect.Contains(pos))continue;
             pressed=taps[i].action;pressedZone=taps[i].rect;StartPressSpring(pressedZone);return;
+        }
+        if(InDeck){
+            string id=CardAt(pos);
+            if(id!=null){pressedZone=layout.safe;pressed=()=>SelectCard(id);}
+            return;
         }
         if(pressedTile>=0){
             int id=pressedTile;pressedZone=cells[id];pressed=()=>ChooseTile(id);
@@ -180,7 +185,10 @@ public partial class BloomGame : MonoBehaviour {
     void Turn(int step){
         direction=step;
         if(bare){
-            if(route=="Viewer"&&zoom<=1){
+            if(route=="Outfits"&&zoom<=1&&Filtered(save.person).Length>1){
+                ClosePicture();BrowseCard(step);deckOffset=0;
+                OpenPicture(save.person,save.portraitId);
+            }else if(route=="Viewer"&&zoom<=1){
                 var ids=Filtered(save.person);
                 if(ids.Length>1){Next(step);OpenPicture(save.person,save.portraitId);}
             }
@@ -191,7 +199,7 @@ public partial class BloomGame : MonoBehaviour {
         else if(route=="Map"&&sheet=="")Browse(SelectedLevel+step);
         else if(route=="Viewer")Next(step);
         else if(route=="Collection")Page(step);
-        else if(route=="Outfits"){var people=Characters();if(people.Length!=0)PersonAt(people[(Array.IndexOf(people,save.person)+step+people.Length)%people.Length]);}
+        else if(route=="Outfits")BrowseCard(step);
     }
     void ReadInput(){
         if(Input.GetKeyDown(KeyCode.Escape)){Back();return;}

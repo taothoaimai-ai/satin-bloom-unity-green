@@ -15,7 +15,7 @@ public partial class BloomGame {
     void Show(string id){
         if(!ValidId(save.person,id))return;
         line=0;zoom=1;pan=Vector2.zero;voice.Stop();
-        save.portraitId=id;lookPage=Math.Max(0,Array.IndexOf(Filtered(save.person),id)/9);Go("Viewer");
+        save.portraitId=id;Go("Viewer");
     }
     void Next(int d){
         var list=Filtered(save.person);
@@ -46,7 +46,11 @@ public partial class BloomGame {
         string id=save.portraitId;
         if(!save.favorites.Remove(id))save.favorites.Add(id);
         if(Filtered(save.person).Length==0){Go("Collection");return;}
-        if(save.favoritesOnly&&!save.favorites.Contains(id)){Show(Filtered(save.person)[0]);return;}
+        if(save.favoritesOnly&&!save.favorites.Contains(id)){
+            string next=Filtered(save.person)[0];
+            if(!InDeck){Show(next);return;}
+            save.portraitId=next;deckOffset=0;voice.Stop();line=0;
+        }
         dirty=true;Commit();
     }
     void Glint(float x,float y,float size,float phase){
