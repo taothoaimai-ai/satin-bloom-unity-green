@@ -1,5 +1,5 @@
 // [INPUT]: 广告平台的就绪状态与最终回调、当前牌局和角色碎片。
-// [OUTPUT]: 满槽续玩、碎片、技能、道具及扩槽，当前尝试的确认回调只生效一次。
+// [OUTPUT]: 局间插屏节奏、满槽续玩、钻石、技能、道具及扩槽，当前尝试的确认回调只生效一次。
 // [POS]: 独立于广告 SDK 的请求与发奖边界。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using System;
@@ -13,6 +13,41 @@ public interface IRewardedVideo {
     bool Ready(VideoPlacement placement);
     // Send one final result after dismissal. Only a confirmed reward is Earned.
     void Show(VideoPlacement placement,Action<VideoResult> finished);
+}
+
+// Only present at the break between the result and the next level. Never grants a reward.
+public interface ILevelInterstitial {
+    bool Ready {get;}
+    void Show(Action dismissedOrFailed);
+}
+public sealed class LevelBreaks {
+    const int Gap=3;
+    const float Cooldown=120f;
+    int clears,ticket;
+    float earliest=Cooldown,remaining;
+    readonly ConcurrentQueue<int> closed=new ConcurrentQueue<int>();
+    public bool Busy {get;private set;}
+    public void FirstClear(){clears=Math.Min(Gap,clears+1);}
+    public void Rewarded(float now){earliest=now+Cooldown;clears=0;}
+    public bool Begin(ILevelInterstitial ad,SlotGame game,float now,bool allowed){
+        if(Busy||!allowed||ad==null||game==null||game.mode!=0||!game.done||!game.firstClear||
+           game.level<3||game.level>=287||game.doubled||clears<Gap||now<earliest)return false;
+        try{
+            if(!ad.Ready)return false;
+            int id=++ticket;
+            Busy=true;remaining=90;earliest=now+Cooldown;clears=0;
+            ad.Show(()=>closed.Enqueue(id));
+            return true;
+        }catch(Exception){Busy=false;return false;}
+    }
+    // Native callbacks may be duplicated or arrive late on a worker thread.
+    public bool Completed(float frameSeconds,float now){
+        if(!Busy)return false;
+        remaining-=Math.Min(.25f,frameSeconds);
+        while(closed.TryDequeue(out int id))if(id==ticket)remaining=0;
+        if(remaining>0)return false;
+        Busy=false;earliest=now+Cooldown;return true;
+    }
 }
 
 public sealed class RewardFlow {

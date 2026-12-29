@@ -1,5 +1,5 @@
 // [INPUT]: SlotGame 和牌面控件。
-// [OUTPUT]: 取牌回弹、配对及大招共用的首通与重试结算。
+// [OUTPUT]: 按主题选取瓷牌飞行动画、碎片、连消与撤销。
 // [POS]: 游戏运行时中的SlotActions。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using System;
@@ -82,7 +82,7 @@ public partial class BloomGame {
             play.done=true;
             if(play.mode==0||play.mode==5){
                 play.firstClear=CurrentRun;
-                if(play.firstClear)journey.campaign.Complete(play);
+                if(play.firstClear){journey.campaign.Complete(play);breaks.FirstClear();}
                 save.Finish(new Round{level=play.level,best=play.board.best,elapsed=play.duration,daily=play.day,beneficiary=play.partner});
                 if(play.mode==0&&(play.firstClear||save.cleared>=288)&&save.dailyWon<Profile.Day){
                     save.dailyWon=Profile.Day;save.shards[Hero]+=3;play.dailyBonus=true;
@@ -109,7 +109,7 @@ public partial class BloomGame {
         if(!save.motion)yield break;
         int revision=layoutRevision;
         bool boardFly=route=="Table";
-        var ghost=boardFly?Plate("tile",from):Pic("porcelain",from);
+        var ghost=Ivory(from);
         var symbol=Pic("tile"+face,Fit(Grow(from,-from.width*.06f),1));
         if(boardFly)ghost.material=symbol.material=TilePaint(false);
         float arc=Mathf.Clamp(from.width*.4f,12,30);
@@ -126,7 +126,7 @@ public partial class BloomGame {
                 symbol.rectTransform.sizeDelta=Vector2.one*Mathf.Min(w*.74f,h*.64f);
             }else{
                 symbol.rectTransform.anchoredPosition=ghost.rectTransform.anchoredPosition;
-                ghost.rectTransform.sizeDelta=size;symbol.rectTransform.sizeDelta=Vector2.one*size.x*.88f;
+                ghost.rectTransform.sizeDelta=new Vector2(size.x*1.116f,size.y*1.145f);symbol.rectTransform.sizeDelta=Vector2.one*size.x*.88f;
             }
         });
         if(revision==layoutRevision)ghost.color=symbol.color=Color.clear;
@@ -206,9 +206,10 @@ public partial class BloomGame {
             part.raycastTarget=false;part.rectTransform.SetParent(group,false);
             part.rectTransform.anchorMin=part.rectTransform.anchorMax=new Vector2(0,1);
             bool trail=i>=16;
-            part.texture=trail?Art("pearl"+Theme):Art(i%3==0?"tile"+face:"porcelain");
-            var c=pearlGrids[Theme].cells;int k=4*(i%3==0?13:17);
-            part.uvRect=trail?new Rect(c[k]/1254f,1-(c[k+1]+c[k+3])/1254f,c[k+2]/1254f,c[k+3]/1254f):Cell(i%16,4,4);
+            part.texture=trail&&Classic?Art("icons"):trail?Art("pearl"+AtlasIndex(Theme)):Art(i%3==0?"tile"+face:"porcelain");
+            var c=pearlGrids[AtlasIndex(Theme)].cells;int k=4*(i%3==0?13:17);
+            part.uvRect=trail&&Classic?Cell(i%3==0?13:15,4,4):trail?new Rect(c[k]/1254f,1-(c[k+1]+c[k+3])/1254f,c[k+2]/1254f,c[k+3]/1254f):Cell(i%16,4,4);
+            if(trail&&i%3==0){part.texture=Art("diamond");part.uvRect=DiamondUV;}
             part.rectTransform.sizeDelta=Vector2.one*(trail?14+i%4*2:9);
             pieces[i]=part;
         }

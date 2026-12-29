@@ -22,13 +22,15 @@ public static class SlotChecks {
             void Check(bool ok){if(!ok)throw new Exception("Invalid mobile layout "+size+" "+trim+" "+flexible);}
             for(int capacity=4;capacity<=6;capacity++){
                 var first=f.RackCell(capacity,0);var last=f.RackCell(capacity,capacity-1);
-                Check(first.xMin>f.SpellButton.xMax&&first.yMin>f.board.yMax&&last.xMax<f.Right);
+                Check(first.xMin>f.Left&&last.yMax<f.SpellButton.yMin&&first.yMin>f.board.yMax&&last.xMax<f.Right);
                 if(capacity==6)continue;
                 var plus=f.RackCell(capacity,capacity);var hit=f.ExpansionHit(capacity);
                 var badge=f.ExpansionBadge(capacity);
-                Check(badge.center.x>plus.center.x&&badge.center.y>plus.center.y&&
-                      badge.xMax<hit.xMax&&badge.yMax<hit.yMax);
-                Check(plus.width==last.width&&plus.height==last.height&&plus.yMin==last.yMin);
+                Check(badge.center.x>plus.center.x&&badge.center.y<plus.center.y&&badge.width==badge.height&&
+                      badge.xMax<hit.xMax&&badge.yMin>hit.yMin&&badge.yMax<hit.yMax);
+                Check(plus.size==last.size&&hit.width>=44*f.Unit&&hit.height>=48*f.Unit&&plus.center.y==last.center.y);
+                Check(Mathf.Abs(plus.center.x+first.center.x-390)<.01f);
+                Check(Mathf.Abs(plus.center.x-last.center.x-f.RackPitch(capacity+1))<.01f);
                 Check(hit.xMin>last.xMax+1&&hit.xMax<f.Right&&hit.yMax<f.ToolY-30*f.Unit);
             }
             var card=f.DeckCard;
@@ -60,12 +62,16 @@ public static class SlotChecks {
             Check(f.MapProgress.xMin>f.MapButton(false,0).xMax&&f.MapProgress.xMax<f.MapButton(true,0).xMin);
             Check(f.LessonHeight*1.04f*.523f+(f.LessonTop-f.Top)*.008f<(f.LessonTop-f.Top)*.5f);
             Check(f.LessonPitch*.95f>48&&f.LessonTop+61+2.12f*f.LessonPitch<f.Bottom-96);
-            Check(f.SpellButton.xMin>f.Left&&f.SpellButton.xMax<195-80*f.Unit&&f.SpellButton.yMin>f.board.yMax);
+            Check(f.SpellButton.xMin>f.Left&&f.SpellButton.xMin>195&&f.SpellButton.xMax<f.Right&&f.SpellButton.yMin>f.board.yMax);
             Check(f.NameZone.yMin>f.Top+65&&f.TrayZone.yMax<f.buttons-32&&f.buttons+32<f.Bottom);
             Check(f.X(17)>f.Left&&f.X(343)<f.Right&&f.Y(23)>f.Top&&f.Y(731)<f.Bottom);
             Check(f.BarY+37*f.Unit<f.Bottom&&f.Y(595.5f)+23*f.Unit<f.BarY-37*f.Unit);
-            Check(f.ToolY+55*f.Unit<f.Bottom&&f.tray+34*f.Unit<f.ToolY-27*f.Unit);
-            Check(f.X(69.33f)-27*f.Unit>f.Left&&f.X(290.67f)+27*f.Unit<f.Right);
+            Check(f.ToolY+34*f.Unit<f.Bottom&&f.TrayZone.yMax<f.ToolY-34*f.Unit);
+            for(int t=0;t<4;t++){
+                var tool=f.ToolTarget(t);
+                Check(tool.xMin>f.Left&&tool.xMax<f.Right&&tool.yMin>f.TrayZone.yMax&&tool.yMax<f.Bottom);
+                if(t>0)Check(f.ToolTarget(t-1).xMax<tool.xMin);
+            }
             Check(f.PrivacyPane.yMin>f.Top+92&&f.PrivacyPane.yMax<f.PrivacyActions-24&&f.PrivacyActions+24<f.Bottom);
             Check(f.SettingsPane.yMin>f.Top+92&&f.SettingsPane.yMax<f.SettingsBack-24&&f.VersionLabel+12<f.Bottom);
             Check(332-267*f.RewardScale>f.Top&&721-f.RewardLift+31<f.Bottom);

@@ -30,29 +30,36 @@ public struct MobileFrame {
     public float MapRow(int row)=>Top+(row==0?47:49+58*row)*Unit;
     public Rect MapButton(bool right,int row)=>new Rect((right?Right-41*Unit:Left+41*Unit)-26*Unit,MapRow(row)-26*Unit,52*Unit,52*Unit);
     public Rect MapProgress=>new Rect(150,MapRow(0)-24,90,48);
-    public Rect SpellButton=>new Rect(195-152*Unit,tray-29.5f*Unit,59*Unit,59*Unit);
-    public float ToolY=>Bottom-76*Unit;
+    // Tool 3 is the companion. The rack is a separate row, including the ad slot.
+    public float ToolY=>Bottom-52*Unit;
+    public float ToolX(int index)=>X(54+84*index);
+    public Rect ToolTarget(int index)=>new Rect(ToolX(index)-36*Unit,ToolY-34*Unit,72*Unit,68*Unit);
+    public Rect SpellButton=>ToolTarget(3);
     public Rect SettingsPane=>new Rect(33,159+56*Compact,324,482-82*Compact);
     public Rect PrivacyPane=>new Rect(15,111+95*Compact,360,572-130*Compact);
     public float PrivacyActions=>748-52*Compact;
     public float SettingsBack=>696-33*Compact;
     public float VersionLabel=>753-39*Compact;
-    public Rect NameZone=>new Rect(Left+9,board.yMin-56*Unit,163*Unit,52*Unit);
-    public Rect TrayZone=>new Rect(195-158*Unit,tray-41*Unit,316*Unit,82*Unit);
-    // The expansion card reserves one place, never a playable slot.
-    public Rect RackCell(int capacity,int index){
-        int count=capacity<5?5:6;
-        float pitch=258*Unit/count,w=pitch-5.5f*Unit;
-        float cx=195+40*Unit+(index-(count-1)*.5f)*pitch;
-        return new Rect(cx-w*.5f,tray-w*.61f,w,w*1.22f);
+    public Rect NameZone=>new Rect(Left+8*Unit,board.yMin-73*Unit,164*Unit,54*Unit);
+    public Rect TrayZone=>new Rect(195-169*Unit,tray-41*Unit,338*Unit,82*Unit);
+    // The final ornament encloses the ad well. Its center becomes the new
+    // playable well at six slots. Modal sheets leave the row at the same pitch.
+    public static int RackCount(int capacity,bool fourSlot)=>fourSlot?Mathf.Min(6,capacity+1):capacity;
+    public float RackPitch(int sockets)=>(sockets<=5?52:47.5f)*Unit;
+    public Rect RackCell(int capacity,int index,bool fourSlot=true){
+        int sockets=RackCount(capacity,fourSlot);
+        float pitch=RackPitch(sockets);
+        float cx=195+(index-(sockets-1)*.5f)*pitch;
+        float w=pitch*.90f,h=pitch*.985f;
+        return new Rect(cx-w*.5f,tray-h*.5f,w,h);
     }
     public Rect ExpansionHit(int capacity){
         var cell=RackCell(capacity,capacity);
-        return new Rect(cell.x-1.5f*Unit,cell.y-3*Unit,cell.width+11*Unit,cell.height+11*Unit);
+        return new Rect(cell.x-1.4f*Unit,cell.y-10*Unit,cell.width+12*Unit,cell.height+13*Unit);
     }
     public Rect ExpansionBadge(int capacity){
         var slot=RackCell(capacity,capacity);
-        return new Rect(slot.xMax-15*Unit,slot.yMax-14.5f*Unit,24*Unit,21*Unit);
+        return new Rect(slot.xMax-15*Unit,slot.y-8*Unit,22*Unit,22*Unit);
     }
     public Rect DeckCard{
         get{

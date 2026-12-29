@@ -42,7 +42,7 @@ Shader "SatinBloom/LuinStage" {
        // coarser mip level, controls the additional defocus below the HUD.
        float y=(_VisibleUV.x-i.uv.y)/max(.00001,_VisibleUV.y);
        float amount=smoothstep(_Depth-.035,_Depth+.24,y);
-       float radius=(1.24+2.65*amount)*_VisibleUV.z;
+       float radius=(2.04+2.18*amount)*_VisibleUV.z;
        float2 a=ddx(i.uv)*radius,b=ddy(i.uv)*radius;
        half4 sum=tex2D(_MainTex,i.uv)*4;
        [unroll] for(int j=0;j<4;j++){
@@ -52,7 +52,9 @@ Shader "SatinBloom/LuinStage" {
            sum+=tex2D(_MainTex,sceneUV(i.uv+1.39*dx+.27*dy));
            sum+=tex2D(_MainTex,sceneUV(i.uv+.27*dx+1.39*dy));
        }
-       return sum*.05*i.color;
+       half4 garden=sum*.05*i.color;
+       garden.rgb=lerp(garden.rgb,half3(.065,.215,.29),.07+.54*smoothstep(_Depth-.2,_Depth+.24,y));
+       return garden;
    }
    ENDCG
   }

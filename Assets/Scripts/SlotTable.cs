@@ -1,5 +1,5 @@
 // [INPUT]: SlotGame 和 CanvasKit。
-// [OUTPUT]: 牌局恢复、同行头像、触控判定、道具奖励与小手指引。
+// [OUTPUT]: 原版象牙瓷牌、青金牌槽、同行头像、触控判定、道具奖励与小手指引。
 // [POS]: 游戏运行时中的SlotTable。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using System;
@@ -34,7 +34,7 @@ public partial class BloomGame {
     static readonly string[] mechanicHelp={"","Pair the two keys to open the lock.","The board turns after each move.","Match the stars for an extra pair.","Uncover the wrapped tiles.","Take the numbered tiles in order.","Free a hidden tile to see its face.","Pair the mystery boxes.","Match the firecrackers to clear up to 3 pairs.","Match the keys to open the curtain."};
     static readonly string[] mechanicZh={"","配对两把钥匙，打开锁住的牌","每次取牌后，棋盘会转动","配对星星，额外消除一对牌","移开上层牌，露出下方图案","请按数字顺序取牌","移开遮挡，查看隐藏的牌面","配对两个盲盒","配对爆竹，最多额外消除三对","配对钥匙，拉开帘幕"};
     string MechanicTip=>L(mechanicZh[play.mechanic],mechanicHelp[play.mechanic]);
-    RawImage Plate(string name,Rect r)=>Pic("Board/"+name,r);
+    RawImage Plate(string name,Rect r)=>name=="tile"?Ivory(r):Pic("Board/"+name,r);
     int Hero=>data.levels[play.level].fairy;
     int Look=>data.levels[play.level].style<0||play.mode==5?save.wearing[Hero]:data.levels[play.level].style;
     int MapLevel=>Math.Min(save.cleared,287);
@@ -122,11 +122,12 @@ public partial class BloomGame {
             return y;
         }
         cells=all.Select(i=>Box(x0+X(i)*.5f*px,HeightAt(i),73.4f*size,88.4f*size)).ToArray();
+        counterRight=Mathf.Max(layout.NameZone.xMax+82*layout.Unit,cells.Max(cell=>cell.xMax));
         depthOrder=all.OrderBy(i=>p.Z(i)*10000+Y(i)*100+X(i)).ToArray();
     }
-    Rect Rack=>Box(195+36*layout.Unit,layout.tray,232*layout.Unit,75*layout.Unit);
+    Rect Rack=>Box(195,layout.tray,244*layout.Unit,75*layout.Unit);
     Rect Slot(int k){
-        if(play.FourSlotRound)return layout.RackCell(play.capacity,k);
+        if(play.capacity>=4&&play.capacity<=6)return layout.RackCell(play.capacity,k,play.FourSlotRound);
         int count=Mathf.Max(4,play.capacity);
         float u=layout.Unit,step=224*u/count;
         float w=step-6*u;
@@ -135,38 +136,110 @@ public partial class BloomGame {
     Rect ExtendButton=>layout.RackCell(play.capacity,play.capacity);
     void DrawRack(){
         float u=layout.Unit;
-        if(!play.FourSlotRound)SoftControl(Rack,20*u,PearlGlass);
-        for(int n=0;n<play.capacity;n++){
+        int count=play.capacity;
+        bool jewel=Classic&&count>=4&&count<=6;
+        if(jewel){
+            int sockets=MobileFrame.RackCount(count,play.FourSlotRound);
+            float pixel=layout.RackPitch(sockets)/96;
+            Plate("rack"+sockets,Box(195,layout.tray+pixel,708*pixel,180*pixel));
+        }else if(!play.FourSlotRound&&(count<4||count>6))SoftControl(Rack,20*u,PearlGlass);
+        for(int n=0;n<count;n++){
             var r=Slot(n);
-            if(play.FourSlotRound){
+            if(jewel){
+                if(n>=play.board.tray.Count){
+                    bool next=n==play.board.tray.Count&&n<count-1;
+                    float d=r.width*(next?.43f:.38f);
+                    if(next)Enamel(r,r.width*.18f,Col(0x225565),Finish.Socket);
+                    var star=Pic("Board/empty",Box(r.center.x,r.center.y,d,d),uv:new Rect(39/112f,39/118f,34/112f,36/118f));
+                    star.material=GoldRelief(next?10:11);
+                }
+            }else if(Classic)EmptyWell(r);
+            else{
                 Shadow(r,9*u,4*u,2*u,Fade(Deep,.2f));
                 Fill(r,Fade(PearlTone,.91f),9*u);
-            }else{
-                Fill(r,Color.Lerp(PearlTone,PearlInk,.06f),10*u);
-                r.y+=1.6f*u;r.height-=1.6f*u;Fill(r,PearlTone,10*u);
             }
         }
         if(play.CanExpand){
+            int first=usedImages,label=usedText;
             var add=ExtendButton;
-            Fill(add,Fade(Color.Lerp(PearlAccent,PearlFace,.31f),.62f),9*u);
-            float side=add.width*.76f;
+            if(!jewel)Fill(add,Fade(Color.Lerp(PearlAccent,PearlFace,.31f),.62f),9*u);
+            float side=add.width*.67f;
             Pearl(35,Box(add.center.x,add.center.y,side,side));
-            var badge=layout.ExpansionBadge(play.capacity);
+            var badge=layout.ExpansionBadge(count);
             AdBadge(badge.center.x,badge.center.y);
-            Zone(layout.ExpansionHit(play.capacity),()=>Watch(VideoPlacement.ExtraSlot),"expand-rack");
-        }
-        if(SkillAvailable)SpellButton();
-        else {
-            var c=layout.SpellButton.center;
-            SoftControl(Box(c.x,c.y,59*u,59*u),29.5f*u,PearlGlass);
-            Pearl(9,Box(c.x,c.y,31*u,31*u));
-            Zone(layout.SpellButton,ShowCompanions);
+            CueButton(first,label,VideoPlacement.ExtraSlot);
+            Zone(layout.ExpansionHit(count),()=>Watch(VideoPlacement.ExtraSlot),"expand-rack");
         }
     }
     void AdBadge(float x,float y){
+        float d=22*layout.Unit;
+        PlaySeal(Box(x,y,d,d),true);
+    }
+    // Use the full dealt board so removing the rightmost tile never moves the HUD.
+    // Only the first 169 of 184 texture columns are painted at the tip.
+    const float CounterTip=(169f-92f)*176f/184f;
+    float counterRight;
+    void StageHeader(int who,float bond){
+        var name=layout.NameZone;
         float u=layout.Unit;
-        Fill(Box(x,y,24*u,21*u),PearlAccent,10.5f*u);
-        Pearl(34,Box(x,y,18*u,17*u));
+        // Reuse the painted name and crop the old baked S/SS/SSS emblem.
+        float px=166*u/360;
+        float left=name.center.x-180*px;
+        Pic("Board/plate"+who,new Rect(left+108*px,name.center.y-64*px,252*px,128*px),
+            uv:new Rect(108/360f,0,252/360f,1));
+        RaritySeal(who,left+72*px,name.center.y,114*px);
+        // The two hand-painted counters have their own icon wells and a 68 px heart track.
+        float k=.46f*u,x=counterRight-CounterTip*k,y=name.center.y-10*u;
+        Plate("counters",Box(x,y,176*k,162*k));
+        Txt(play.Left.ToString(),Box(x+23*k,y-40*k,86*k,49*k),16.6f*u,Cream);
+        Txt(Mathf.RoundToInt(bond*100)+"%",Box(x+23*k,y+34*k,82*k,46*k),(bond>=.995f?13.4f:15.7f)*u,Cream);
+        float w=64*k*Mathf.Clamp01(bond);
+        if(w>0){
+            var progress=new Rect(x-3*k,y+61*k,w,8*k);
+            Fill(progress,Col(0xff5569),Mathf.Min(w,8*k)*.5f);
+            if(w>k)Fill(new Rect(progress.x+k,progress.y+k,w-k,2.8f*k),Col(0xffbdaf),k);
+        }
+    }
+    void StageTools(){
+        float u=layout.Unit,y=layout.ToolY;
+        if(Classic){
+            var screen=layout.screen;
+            float top=y-49*u;
+            float height=Mathf.Clamp(screen.yMax-top,100*u,150*u);
+            Plate("deck",new Rect(screen.x,top,screen.width,height));
+            if(screen.yMax>top+height)
+                Pic("Board/deck",new Rect(screen.x,top+height,screen.width,screen.yMax-top-height),uv:new Rect(0,.001f,1,.001f));
+        }
+        for(int i=0;i<3;i++){
+            int id=i;
+            float x=layout.ToolX(i);
+            bool enabled=i!=2||play.undo.Count>0;
+            var target=layout.ToolTarget(i);
+            int first=usedImages,label=usedText;
+            var button=Box(x,y,56*u,56*u);
+            if(held&&!dragged&&target.Contains(origin)&&target.Contains(pressAt)){
+                button=Grow(button,-1.7f*u);button.y+=2*u;
+            }
+            if(Classic){
+                Shadow(button,button.width*.5f,8*u,4*u,Fade(Deep,.42f));
+                Enamel(button,button.width*.5f,Col(0x417383),Finish.Dial);MistGold(button);
+            }
+            else IconSurface(button,PearlFace);
+            Pearl(6+i,Grow(button,-(Classic?3.2f:7)*u),-1,enabled);
+            int bonus=i==0?play.freeShuffles:i==1?play.freeHints:play.freeUndos;
+            ToolBadge(x,y,bonus,enabled);
+            if(enabled&&bonus<=0)CueButton(first,label,i==0?VideoPlacement.Shuffle:i==1?VideoPlacement.Hint:VideoPlacement.Undo);
+            Zone(target,()=>Tool(id),"stage-tool-"+id);
+        }
+        if(SkillAvailable)SpellButton();
+        else{
+            float x=layout.ToolX(3);
+            if(Classic)Enamel(Box(x,y,56*u,56*u),28*u,Col(0x417383),Finish.Dial);
+            else IconSurface(Box(x,y,56*u,56*u),PearlFace);
+            MistGold(Box(x,y,56*u,56*u));
+            Pearl(9,Box(x,y,36*u,36*u));
+            Zone(layout.SpellButton,ShowCompanions);
+        }
     }
     int Hit(Vector2 pos){
         if(bare||route!="Table"||sheet!=""||peeking)return -1;
@@ -266,25 +339,31 @@ public partial class BloomGame {
         var full=layout.screen;
         float lower=layout.board.yMin-9;
         Pic("frost",new Rect(full.x,lower,full.width,full.yMax-lower));
-        PearlButton(30,left+40*u,top+46*u,48*u,OpenMap);
-        PearlButton(3,right-40*u,top+46*u,48*u,()=>Overlay("options"));
+        float margin=Classic?32:40,control=Classic?36:46,dial=Classic?43:48;
+        PearlButton(30,left+margin*u,top+control*u,dial*u,OpenMap);
+        PearlButton(3,right-margin*u,top+control*u,dial*u,()=>Overlay("options"));
+        MistGold(Box(left+margin*u,top+control*u,dial*u,dial*u));
+        MistGold(Box(right-margin*u,top+control*u,dial*u,dial*u));
         var s=play.board;
         float bond=1-play.Left/(float)s.faces.Length;
-        string name=data.people[who].name;
-        float nameW=Mathf.Clamp(30+name.Length*14.2f,81,150)*u;
-        float nx=left+20*u+nameW/2,ix=right-91.5f*u;
-        SoftControl(Box(nx,bar,nameW,42*u),14*u,PearlGlass);
-        Txt(name,Box(nx,bar,nameW-9*u,39*u),25*u,PearlInk);
-        SoftControl(Box(ix,bar,143*u,40*u),13*u,PearlGlass);
-        Txt("IQ",Box(ix-49*u,bar,31*u,29*u),17*u,PearlInk);
-        Fill(Box(ix-8*u,bar,48*u,8*u),PearlTone,4*u);
-        if(bond>0)Fill(new Rect(ix-32*u,bar-4*u,48*u*bond,8*u),PearlAccent,Mathf.Min(4,24*bond)*u);
-        Txt(Mathf.RoundToInt(bond*100)+"%",Box(ix+41*u,bar,45*u,28*u),17*u,PearlInk);
+        if(Classic)StageHeader(who,bond);
+        else{
+            string name=data.people[who].name;
+            float nameW=Mathf.Clamp(30+name.Length*14.2f,81,150)*u;
+            float nx=layout.NameZone.center.x,ix=right-91.5f*u;
+            SoftControl(Box(nx,layout.NameZone.center.y,nameW,42*u),14*u,PearlGlass);
+            Txt(name,Box(nx,layout.NameZone.center.y,nameW-9*u,39*u),25*u,PearlInk);
+            SoftControl(Box(ix,bar,143*u,40*u),13*u,PearlGlass);
+            Txt("IQ",Box(ix-49*u,bar,31*u,29*u),17*u,PearlInk);
+            Fill(Box(ix-8*u,bar,48*u,8*u),PearlTone,4*u);
+            if(bond>0)Fill(new Rect(ix-32*u,bar-4*u,48*u*bond,8*u),PearlAccent,Mathf.Min(4,24*bond)*u);
+            Txt(Mathf.RoundToInt(bond*100)+"%",Box(ix+41*u,bar,45*u,28*u),17*u,PearlInk);
+        }
         if(play.timeLimit>0&&responseUntil<=Time.unscaledTime){
             int leftSec=Mathf.CeilToInt(play.SecondsLeft);
             var clock=Box(195,top+46*u,85*u,37*u);
             SoftControl(clock,18*u,PearlGlass);
-            Txt((leftSec/60)+":"+(leftSec%60).ToString("00"),clock,18*u,leftSec<=10?Col(0xa63a60):PearlInk);
+            Txt((leftSec/60)+":"+(leftSec%60).ToString("00"),clock,18*u,leftSec<=10?Col(Classic?0xff9887:0xa63a60):PearlInk);
         }
         if(responseUntil>Time.unscaledTime&&sheet==""){
             float yy=top+46*u;
@@ -349,15 +428,7 @@ public partial class BloomGame {
             }
         }else Label(L("配对两张亮牌","Match two free tiles"),layout.tray,15);
 
-        for(int i=0;i<3;i++){
-            int id=i;float x=layout.X(69.33f+i*110.67f);
-            bool enabled=i!=2||play.undo.Count>0;
-            PearlButton(6+i,x,layout.ToolY,54*u,()=>Tool(id),enabled);
-            Txt(i==0?L("洗牌","Shuffle"):i==1?L("提示","Hint"):L("撤销","Undo"),Box(x,layout.ToolY+42.5f*u,96,25*u),14*u,White);
-            int bonus=i==0?play.freeShuffles:i==1?play.freeHints:play.freeUndos;
-            ToolBadge(x,layout.ToolY,bonus,enabled);
-            Zone(Box(x,layout.ToolY+12*u,78*u,85*u),()=>Tool(id));
-        }
+        StageTools();
         if(sheet!="")DrawSheet();
     }
     void LocateSlot(int id){

@@ -7,7 +7,7 @@ public partial class BloomGame {
     Material veil;
     void DimBehind(){
         if(!veil)veil=new Material(Resources.Load<Shader>("PearlVeil"));
-        var shade=Fill(layout.screen,Col(0x211427,.53f));
+        var shade=Fill(layout.screen,Classic?Col(0x051e31,.57f):Col(0x211427,.53f));
         frontImage=usedImages;frontLabel=usedText;
         if(veil.shader.isSupported){
             veil.SetFloat("_Radius",4*layout.Unit*scale);
@@ -23,7 +23,8 @@ public partial class BloomGame {
         DimBehind();
         Zone(layout.safe,close);Zone(r,()=>{});
         Shadow(r,44*u,40*u,12*u,Col(0x251025,.25f));
-        Pic("pearlSheet"+Theme,r,White,44*u);
+        if(Classic)Enamel(r,44*u,PearlFace,Finish.Panel);
+        else Pic("pearlSheet"+Theme,r,White,44*u);
         Pearl(icon,Box(195,r.y-3*u,76*u,76*u));
         Txt(title,Box(195,r.y+60.6f*u,277*u,42*u),26*u,PearlInk);
         Btn("×",MenuX(312),r.y+28*u,38*u,close,false,38*u);
@@ -34,11 +35,13 @@ public partial class BloomGame {
     }
     void MenuButton(int icon,string caption,float x,float y,Action tap,bool primary=false){
         float u=layout.Unit;
+        int first=usedImages,label=usedText;
         float w=primary?258:123,h=primary?54:52;
         var r=Box(MenuX(x),MenuY(y),w*u,h*u);
         bool down=held&&!dragged&&r.Contains(origin)&&r.Contains(pressAt);
         if(down)r=Grow(r,-1.7f*u);
         if(primary)SoftControl(r,12*u,tap==null?Col(0xc5cdd2):down?PearlInk:PearlAccent);
+        else if(Classic)Enamel(r,12*u,down?PearlAction:PearlTone);
         else Fill(r,down?PearlAction:PearlTone,12*u);
         float d=(primary?28:32)*u;
         float icx=r.x+(primary?65:23)*u;
@@ -46,10 +49,12 @@ public partial class BloomGame {
             float width=Mathf.Min(w-58,caption.Length*(save.chinese?18:10)+2);
             icx=r.center.x-(width+10)*u/2;
         }
-        Pearl(icon,Box(icx,r.center.y,d,d),-1,tap!=null);
+        var mark=Pearl(icon,Box(icx,r.center.y,d,d),-1,tap!=null);
+        if(Classic&&icon==33&&!primary)mark.material=GoldRelief(7);
         Rect t=primary?Box(r.center.x+19*u,r.center.y,(w-52)*u,37*u):
             new Rect(r.x+44*u,r.center.y-19*u,r.width-47*u,38*u);
-        Txt(caption,t,primary?18*u:15*u,tap==null?PearlDim:primary?White:PearlInk,primary);
+        Txt(caption,t,primary?18*u:15*u,tap==null?PearlDim:primary?PrimaryInk:PearlInk,primary);
+        if(icon==34&&tap!=null)CueButton(first,label,sheet=="lost"?VideoPlacement.ExtendTime:VideoPlacement.SkillRefill);
         Zone(Box(MenuX(x),MenuY(y),w*u,Mathf.Max(48,h*u)),tap,caption);
     }
     void PauseSheet(){
@@ -57,10 +62,12 @@ public partial class BloomGame {
         PearlMenu(11,L("已暂停","Paused"),382,()=>Overlay(""));
         MenuText(L("第 "+(play.level+1)+" 关","Level "+(play.level+1)),292);
         if(play.CanExpand){
+            int first=usedImages,label=usedText;
             var spot=Box(MenuX(285),MenuY(292),43*u,43*u);
-            IconSurface(spot,PearlFace);
+            IconSurface(spot,PearlFace);MistGold(spot);
             Pearl(35,Grow(spot,-7*u));
             AdBadge(spot.xMax-2*u,spot.y+4*u);
+            CueButton(first,label,VideoPlacement.ExtraSlot);
             Zone(Grow(spot,3*u),()=>Watch(VideoPlacement.ExtraSlot),"slot-ad");
         }
         MenuButton(33,L("继续游戏","Continue"),180,352,()=>Overlay(""),true);
@@ -73,8 +80,9 @@ public partial class BloomGame {
         float u=layout.Unit;
         var b=Box(x+20*u,y-19*u,21*u,21*u);
         if(stock<=0){if(enabled)AdBadge(b.center.x,b.center.y);return;}
-        Fill(b,PearlAccent,10.5f*u);
-        Txt(stock.ToString(),b,13*u,White);
+        if(Classic)Enamel(b,10.5f*u,PearlFace);
+        else Fill(b,PearlAccent,10.5f*u);
+        Txt(stock.ToString(),b,13*u,Classic?Cream:White);
     }
     void LossSheet(){
         float u=layout.Unit;
@@ -89,9 +97,13 @@ public partial class BloomGame {
         MenuText(L("第 "+(play.level+1)+" 关","Level "+(play.level+1)),335);
         void Item(int icon,float x,string name,Action tap,int stock=0){
             float cx=MenuX(x),cy=MenuY(404);
+            int first=usedImages,label=usedText;
             PearlButton(icon,cx,cy,56*u,tap,tap!=null);
+            MistGold(Box(cx,cy,56*u,56*u));
             ToolBadge(cx,cy,stock,tap!=null);
             Txt(name,Box(cx,MenuY(451),91*u,26*u),14*u,tap==null?PearlDim:PearlInk);
+            if(stock==0&&tap!=null)CueButton(first,label,icon==11?VideoPlacement.Rescue:
+                icon==35?VideoPlacement.ExtraSlot:icon==8?VideoPlacement.Undo:VideoPlacement.Shuffle);
             Zone(Box(cx,MenuY(418),86*u,94*u),tap,"loss-"+icon);
         }
         if(timeout){
@@ -120,7 +132,7 @@ public partial class BloomGame {
             var r=Box(MenuX(86+94*(n%3)),MenuY(326+45*(n/3)),85*u,37*u);
             Fill(r,current?PearlAccent:PearlTone,14*u);
             Pearl(!open?9:current?15:32,Box(r.center.x-13*u,r.center.y,21*u,21*u));
-            Txt((n+1).ToString("00"),Box(r.center.x+12*u,r.center.y,33*u,24*u),16*u,current?White:PearlInk);
+            Txt((n+1).ToString("00"),Box(r.center.x+12*u,r.center.y,33*u,24*u),16*u,current?PrimaryInk:PearlInk);
             Zone(Grow(r,3*u),()=>{
                 if(open){CenterMap(j*24);Overlay("");}
                 else Notice(L("通关第 "+j*24+" 关后解锁","Clear level "+j*24+" first"));
@@ -170,14 +182,12 @@ public partial class BloomGame {
         MenuButton(32,L("知道了","Got it"),247.5f,522,()=>Overlay(""));
     }
     void DailySheet(){
-        PearlMenu(19,L("每日首胜","Daily Bloom"),346,()=>Overlay(""));
+        PearlMenu(19,L("每日首胜","Daily Bloom"),272,()=>Overlay(""));
         float u=layout.Unit;
-        MenuText(L("今天首次通关","First clear today"),306);
-        Fill(Box(195,MenuY(376),185*u,84*u),PearlTone,25*u);
-        Pearl(13,Box(MenuX(151),MenuY(376),56*u,56*u));
-        Txt("+3",Box(MenuX(211),MenuY(376),64*u,49*u),33*u,PearlAccent);
-        MenuText(save.dailyWon>=Profile.Day?L("角色碎片已到账","Shards collected"):L("通关后自动获得角色碎片","Shards granted on clear"),444.5f);
-        MenuButton(33,L("继续闯关","Continue"),180,497.5f,()=>Gate(MapLevel),true);
+        Fill(Box(195,MenuY(371),185*u,82*u),PearlTone,25*u);
+        Pearl(13,Box(MenuX(151),MenuY(371),54*u,54*u));
+        Txt("+3",Box(MenuX(211),MenuY(371),64*u,49*u),33*u,PearlAccent);
+        MenuButton(33,L("继续闯关","Continue"),180,459,()=>Gate(MapLevel),true);
     }
 }
 }

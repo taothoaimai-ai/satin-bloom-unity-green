@@ -49,12 +49,16 @@ public partial class BloomGame {
             portraitsById.Add(id,mask);
         }
         image.material=mask;
+        if(route=="Table")MistGold(Grow(circle,3));
     }
     void SpellButton(){
+        int first=usedImages,label=usedText;
         var r=layout.SpellButton;var center=r.center;
         bool ready=!play.cast;
         bool refill=!ready&&CanOffer(VideoPlacement.SkillRefill);
-        CompanionIcon(Partner,center.x,center.y,51*layout.Unit,ready,refill);
+        CompanionIcon(Partner,center.x,center.y,52*layout.Unit,ready,refill);
+        if(refill)AdBadge(center.x+20*layout.Unit,center.y-19*layout.Unit);
+        if(refill)CueButton(first,label,VideoPlacement.SkillRefill);
         Zone(r,()=>{
             if(moving||sheet!=""||play.done)return;
             if(!play.cast)StartSpell(Partner,false);
@@ -71,7 +75,7 @@ public partial class BloomGame {
     void SkillPainting(int who,Rect box){
         var key=SkillArt(who);var tex=Art(key);
         float aspect=tex.width/(float)tex.height;
-        Fill(Grow(box,1.5f),Gold,19);
+        Shadow(box,18,10,4,Fade(Deep,.37f));
         if(aspect<1)Pic("paper"+who,box,White,18);
         Pic(key,Fit(box,aspect),White,aspect<1?0:18);
     }

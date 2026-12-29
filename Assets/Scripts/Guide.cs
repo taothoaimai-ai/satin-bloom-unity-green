@@ -1,5 +1,5 @@
 // [INPUT]: Luin 图集、五对教学牌、玩家手势与安全区。
-// [OUTPUT]: 轻运镜、全身悬浮、小手指引、教学牌桌与第一关入口。
+// [OUTPUT]: 原版瓷牌与青金教学界面，保留露茵动作、教学步骤与触摸区域。
 // [POS]: BloomGame 的 Guide 页面。沿用主线的飞牌、音效与存档。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using System.Collections;
@@ -61,7 +61,7 @@ public partial class BloomGame {
         float ratio=garden.width/(float)garden.height;
         float bh=Mathf.Max(whole?viewport.height:DeskTop-viewport.y+40,viewport.width/ratio)*1.09f;
         var bg=Pic("vale",Box(viewport.center.x,viewport.y+bh/2,bh*ratio,bh));
-        Fill(viewport,whole?Fade(PearlInk,.38f):Fade(PearlAction,.19f));
+        Fill(viewport,whole?Fade(Classic?Deep:PearlInk,.38f):Fade(PearlAction,.19f));
         var halo=Plate("sprigs",Box(128,layout.Top+98,412,338));
         var art=Pic("guide",Box(195,422,400,600));
         root.GetComponentInParent<Canvas>().additionalShaderChannels|=AdditionalCanvasShaderChannels.TexCoord1;
@@ -110,7 +110,7 @@ public partial class BloomGame {
         SoftControl(bubble,22,Fade(PearlFace,.96f));
         var tab=Box(bubble.x+48,bubble.y+1,78,28);
         Fill(Grow(tab,1.5f),PearlFace,15);Fill(tab,PearlAccent,14);
-        Txt("Luin",tab,15,White);
+        Txt("Luin",tab,15,PrimaryInk);
         var dialogue=Txt(line,Box(x,y+6,w-16,h-18),16,PearlInk,false);
         if(save.chinese){
             dialogue.resizeTextForBestFit=false;
@@ -161,7 +161,8 @@ public partial class BloomGame {
         var board=new Rect(full.x,top,full.width,full.yMax-top+35);
         Fill(board,Fade(PearlFace,.8f),28);
         board.y+=1.5f;
-        Pic("pearlSheet"+Theme,board,White,28);
+        if(Classic)Enamel(board,28,PearlFace,Finish.Panel);
+        else Pic("pearlSheet"+Theme,board,White,28);
         float offset=layout.Compact;
         float line=top+29;
         float w=34-2*offset;
@@ -171,7 +172,7 @@ public partial class BloomGame {
         Pearl(32,Box(241,line,25,25));
         float dotY=line;
         for(int i=0;i<5;i++){
-            Fill(Box(39+i*12,dotY,6,6),i<step?PearlAccent:Color.Lerp(PearlInk,PearlAction,.76f),3);
+            Fill(Box(39+i*12,dotY,6,6),i<step?PearlAccent:Classic?Col(0x8cacb5):Color.Lerp(PearlInk,PearlAction,.76f),3);
             if(i==step)Shimmer(Fill(Box(39+i*12,dotY,8,8),PearlAccent,4));
         }
         float start=top+61;
@@ -210,6 +211,7 @@ public partial class BloomGame {
                 GuideTile(g.t[g.tray[k]].f,GuideSlot(k));
                 Zone(Grow(GuideSlot(k),3),GuidePrompt);
             }
+            else if(Classic)EmptyWell(GuideSlot(k));
             else Fill(GuideSlot(k),PearlTone,9);
         }
         float row=GuideTray;
@@ -220,7 +222,7 @@ public partial class BloomGame {
     void GuidePrompt(){missed=-1;guideHint=Time.unscaledTime;Tone(733,.12f,.04f);}
     Rect GuideSlot(int k)=>Box(195+(k-1.5f)*53,GuideTray,48,55);
     (RawImage stone,RawImage face) GuideTile(int face,Rect r,bool onBoard=false){
-        var stone=onBoard?BoardStone(r):Pic("porcelain",r);
+        var stone=onBoard?BoardStone(r):Ivory(Box(r.center.x,r.center.y,r.width*1.116f,r.height*1.145f));
         var mark=Pic("tile"+face,Fit(Grow(r,-r.width*.07f),1));
         return (stone,mark);
     }

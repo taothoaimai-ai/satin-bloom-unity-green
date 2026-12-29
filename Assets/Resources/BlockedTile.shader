@@ -1,5 +1,5 @@
 // [INPUT]: uGUI 顶点与材质纹理。
-// [OUTPUT]: 牌面亚像素过滤及遮挡颜色。
+// [OUTPUT]: 瓷牌亚像素过滤、图案清晰度与遮挡颜色。
 // [POS]: SatinBloom 界面着色器。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 Shader "SatinBloom/BlockedTile" {
@@ -23,7 +23,7 @@ Shader "SatinBloom/BlockedTile" {
    }
    half4 frag(Out i):SV_Target{
      // Filter coverage before multiplying by the fade of the moving tile.
-     float2 a=ddx(i.uv)*.29,b=ddy(i.uv)*.29;
+     float2 a=ddx(i.uv)*.215,b=ddy(i.uv)*.215;
      half4 c=(premul(i.uv+a+b)+premul(i.uv+a-b)+premul(i.uv-a+b)+premul(i.uv-a-b))*.25;
      c.rgb/=max(c.a,.0001);
      c.rgb=lerp(c.rgb,dot(c.rgb,half3(.213,.715,.072)).xxx,.2*step(.9,_Blocked))*(1-.24*_Blocked);

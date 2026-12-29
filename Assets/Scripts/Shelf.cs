@@ -1,5 +1,5 @@
 // [INPUT]: CanvasKit、Profile 与双语政策。
-// [OUTPUT]: 随安全区排布的标题、首次引导入口、设置、隐私政策与画册索引。
+// [OUTPUT]: 随安全区排布的青金标题、首次引导入口、设置、隐私政策与无计数的画册索引。
 // [POS]: 游戏运行时中的Shelf。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using System;
@@ -28,7 +28,7 @@ public partial class BloomGame {
         if(!warming){
             var button=Box(195,enter,230,58);
             SoftControl(button,29,PearlAccent);
-            Txt("Come Closer",button,22,White);
+            Txt("Come Closer",button,22,PrimaryInk);
             Zone(button,StartLoading,"enter");
             return;
         }
@@ -58,8 +58,9 @@ public partial class BloomGame {
         var cfg=data.levels[MapLevel];
         int who=cfg.fairy,style=cfg.style;
         if(style<0||!save.Available(who,style))style=save.wearing[who];
-        var keys=new List<string>{"pearl"+Theme,"Board/tile","guideIcons",SceneCell(who,true,out _),
+        var keys=new List<string>{"pearl"+AtlasIndex(Theme),"Board/tile","diamond","guideIcons",SceneCell(who,true,out _),
             data.Art(who,style),"mini"+who,"Board/key","frost"};
+        if(Classic)keys.AddRange(new[]{"icons","charms","undo","Board/empty","Board/deck","Board/counters","Board/plate"+who,"Board/rack5","Board/rack6","Board/back","Board/cog"});
         if(FirstVisit||resumePage=="Guide")keys.AddRange(new[]{"vale","guide","Board/sprigs","porcelain"});
         foreach(int face in LuinMotion.Order.Concat(data.people[who].tiles).Distinct().Take(16))
             keys.Add("tile"+face);
@@ -89,10 +90,10 @@ public partial class BloomGame {
         else if(dst=="Collection"||dst=="Outfits")Go(dst);
         else EnterGarden();
     }
-    void Header(string heading,string sub){
+    void Header(string heading,string sub=null){
         Medallion("atlasMap",layout.Left+36,layout.Top+47,Back,43);
-        Txt(heading,Box(195,layout.Top+38,250,36),25,PearlInk);
-        Txt(sub,Box(195,layout.Top+67,244,23),13,PearlDim,false);
+        Txt(heading,Box(195,layout.Top+(sub==null?47:38),250,36),25,PearlInk);
+        if(sub!=null)Txt(sub,Box(195,layout.Top+67,244,23),13,PearlDim,false);
 
     }
     void Settings(){
@@ -109,7 +110,7 @@ public partial class BloomGame {
                 bool on=i==0?save.sound:i==1?!save.musicOff:i==2?save.motion:!save.hapticsOff;
                 Fill(Box(MenuX(281.5f),y,55*u,29*u),on?PearlAccent:Color.Lerp(PearlFace,PearlInk,.24f),14.5f*u);
                 var knob=Box(MenuX(on?294.5f:268.5f),y,21*u,21*u);
-                Shadow(knob,10.5f*u,3*u,u,Col(0x512231,.18f));Fill(knob,White,10.5f*u);
+                Shadow(knob,10.5f*u,3*u,u,Col(0x512231,.18f));Fill(knob,Classic&&on?Deep:White,10.5f*u);
             }else Txt(L("简体中文　›","English   ›"),Box(MenuX(255),y,108*u,28*u),16*u,PearlInk,false,TextAnchor.MiddleRight);
             Zone(Box(195,y,258*u,51*u),()=>{
                 if(row==0)save.sound=!save.sound;
@@ -195,24 +196,26 @@ public partial class BloomGame {
     }
     void SmallCard(int i,string id,Rect r,string caption,bool chosen,int order,int count=0){
         var a=usedImages;var b=usedText;
-        Shadow(r,16,14,6,Col(0x193e5c,.17f),true);
-        if(chosen)Pic(null,Grow(r,1.8f),PearlAccent,17.8f,true);
-        Pic(null,r,PearlFace,16,true);
-        var paper=new Rect(r.x+2,r.y+2,r.width-4,r.height-32);
-        Pic("paper"+i,paper,Fade(White,.9f),10,true);
+        Shadow(r,16,chosen?15:11,chosen?7:5,Fade(Deep,Classic?.47f:.26f),true);
+        if(chosen)Pic(null,Grow(r,2.2f),PearlAccent,18.2f,true);
+        var baseTone=Classic?(chosen?Col(0x246b78):Col(0x103347)):PearlFace;
+        Pic(null,r,baseTone,16,true);
+        var paper=new Rect(r.x,r.y,r.width,r.height-30);
+        Pic("paper"+i,paper,White,10,true);
         var key=Preview(id);var tex=Art(key);
         bool locked=!save.Has(i);
         Pic(key,paper,locked?Col(0x101c34):White).material=CardSurface(order+10,paper,10,tex.width/(float)tex.height);
         Txt(caption,Box(r.center.x,r.yMax-15,r.width-5,25),14,chosen?PearlAccent:PearlInk);
         float tagY=paper.yMax-13;
+        RaritySeal(i,paper.x+20,paper.yMax-19,36);
         if(locked)Pearl(9,Box(paper.xMax-14,tagY-1,23,23));
         else if(count>0){
             float width=count>9?32:26;
             var tag=Box(paper.xMax-3-width/2,tagY,width,20);
-            Fill(tag,Fade(PearlInk,.9f),10);
+            Fill(tag,Fade(Classic?Deep:PearlInk,.94f),10);
             Txt("+"+count,tag,11,White);
         }
-        if(!locked&&save.favorites.Contains(id))Pearl(12,Box(paper.x+14,tagY,20,20));
+        if(!locked&&save.favorites.Contains(id))Pearl(12,Box(paper.x+18,tagY-35,23,23));
         for(int n=a;n<usedImages;n++)Rise(images[n],order);
         for(int n=b;n<usedText;n++)Rise(labels[n],order);
     }
@@ -220,9 +223,7 @@ public partial class BloomGame {
         Pic("pearlWash"+Theme,layout.screen);
         var chars=Characters();int pages=Math.Max(1,(chars.Length+8)/9);
         save.shelfPage=Mathf.Clamp(save.shelfPage,0,pages-1);
-        Header(save.favoritesOnly?L("我的收藏","Favorites"):L("角色画册","Fairy Wardrobe"),
-            save.favoritesOnly?Enumerable.Range(0,data.people.Length).Sum(i=>Filtered(i).Length)+L(" 张收藏"," saved"):
-            chars.Count(i=>save.Has(i))+" / "+data.people.Length+L(" 位角色   ·   "," fairies   ·   ")+chars.Sum(i=>Filtered(i).Length)+L(" 张留影"," portraits"));
+        Header(save.favoritesOnly?L("我的收藏","Favorites"):L("角色画册","Fairy Wardrobe"));
         FavoriteControl(layout.Right-38,layout.Top+47,save.favoritesOnly,()=>{
             save.favoritesOnly=!save.favoritesOnly;save.shelfPage=0;Go("Collection");
         },true);

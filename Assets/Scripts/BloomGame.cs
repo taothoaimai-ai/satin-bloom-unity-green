@@ -30,6 +30,8 @@ public partial class BloomGame : MonoBehaviour {
     AudioSource fx,voice,music;
     string qa,route,notice="";
     public static IRewardedVideo RewardedVideo {get;set;}
+    public static ILevelInterstitial LevelInterstitial {get;set;}
+    readonly LevelBreaks breaks=new LevelBreaks();
     readonly RewardFlow videoFlow=new RewardFlow();
     float readyCheck;
     bool videoReady,videoNotice;
@@ -136,7 +138,7 @@ public partial class BloomGame : MonoBehaviour {
         dirty=true;Commit();
     }
     void Back(){
-        if(bare||warming)return;
+        if(bare||warming||breaks.Busy)return;
         if(videoFlow.Busy){CancelVideo();return;}
         if(sheet=="casting"){FinishSpell();return;}
         if(moving)return;
@@ -246,7 +248,7 @@ public partial class BloomGame : MonoBehaviour {
     void CancelTouch(){springDown=-1;held=dragged=false;pulseAt=-10;pressed=null;pressedTile=-1;if(peeking){peeking=false;dirty=true;}}
     void Soundtrack(){
         if(!music||!music.clip)return;
-        bool silent=save.musicOff||videoFlow.Busy;
+        bool silent=save.musicOff||videoFlow.Busy||breaks.Busy;
         if(!silent&&!music.isPlaying){music.UnPause();if(!music.isPlaying)music.Play();}
         float level=silent?0:voice.isPlaying?.046f:route=="Table"?.139f:.178f;
         music.volume=Mathf.MoveTowards(music.volume,level,Time.unscaledDeltaTime*(level<music.volume?1.35f:.32f));
@@ -255,6 +257,10 @@ public partial class BloomGame : MonoBehaviour {
     void Update(){
         Soundtrack();
         UndoSprings();
+        if(breaks.Busy){
+            if(breaks.Completed(Time.unscaledDeltaTime,Time.unscaledTime)){CancelTouch();AdvanceLevel();}
+            return;
+        }
         bool resized=LayoutChanged;
         if(resized)Resize();
         bool waiting=videoFlow.Busy;

@@ -24,12 +24,12 @@ public partial class BloomGame {
     void FavoriteControl(float x,float y,bool active,Action tap,bool filter=false){
         var box=Box(x,y,46,46);
         IconSurface(box,active?PearlAccent:PearlFace);
-        Pearl(filter&&active?18:12,Grow(box,-6.5f),-1,filter||active);
+        Pearl(filter&&active?18:12,Grow(box,-5.5f),-1,filter||active);
         Zone(Grow(box,3),tap,filter?"filter":"favorite");
     }
     sealed class AlbumCard {
         public string id;
-        public int offset,first,last;
+        public int offset,first,last,highlight;
         public Vector2[] local;
         public Color[] colors;
         public Material paper,figure;
@@ -69,18 +69,16 @@ public partial class BloomGame {
     }
     void AddAlbumCard(int who,string id,int offset,Rect r){
         var card=new AlbumCard{id=id,offset=offset,first=usedImages};
-        Shadow(r,22,18,9,Col(0x103047,.24f),true);
-        Pic(null,r,PearlFace,22,true);
-        Pic(null,Grow(r,-3),Col(0xe3c48d),19,true);
-        Pic(null,Grow(r,-4.6f),PearlFace,18,true);
-        var frame=Grow(r,-8);
+        Shadow(r,19,20,9,Fade(Deep,.38f),true);
+        card.highlight=usedImages;
+        Pic(null,Grow(r,2.5f),PearlAccent,21.5f,true);
+        var frame=r;
         int slot=(offset+2)*2;
-        card.paper=CardSurface(slot,frame,15);
+        card.paper=CardSurface(slot,frame,19);
         Pic("paper"+who,frame).material=card.paper;
-        Pic("arch",Grow(frame,3),Fade(White,.85f),17,true);
         string key=Preview(id);
         var tex=Art(key);
-        card.figure=CardSurface(slot+1,frame,15,tex.width/(float)tex.height);
+        card.figure=CardSurface(slot+1,frame,19,tex.width/(float)tex.height);
         Pic(key,frame).material=card.figure;
         card.last=usedImages-1;
         int n=usedImages-card.first;
@@ -128,6 +126,7 @@ public partial class BloomGame {
                 tr.anchoredPosition=at+(Vector2)(angle*(c.local[index]*k));
                 tr.localScale=Vector3.one*k;tr.localRotation=angle;
                 var color=c.colors[index];
+                if(j==c.highlight&&c.offset!=front)color.a=0;
                 layer.color=new Color(color.r*(1-.16f*side),color.g*(1-.12f*side),color.b*(1-.08f*side),color.a*alpha);
             }
         }

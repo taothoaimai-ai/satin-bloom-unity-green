@@ -1,5 +1,5 @@
 // [INPUT]: uGUI、Lora 和 Art 图集。
-// [OUTPUT]: 全屏背景、控件复用与按钮触摸区域。
+// [OUTPUT]: 全屏背景、按主题独立缓存的瓷牌、青金控件复用与按钮触摸区域。
 // [POS]: 游戏运行时中的CanvasKit。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using System;
@@ -50,7 +50,11 @@ public partial class BloomGame : MonoBehaviour {
             float weight=page?.182f:card?.725f:.34f;
             for(int y=0;y<144;y++)for(int x=0;x<80;x++){
                 float v=weight*x/79f+(1-weight)*(1-y/143f);
-                wash.SetPixel(x,y,page&&v>.7f?Color.Lerp(mid,lo,(v-.7f)/.3f):Color.Lerp(hi,mid,v/(page?.7f:1f)));
+                if(i==0&&page){
+                    float px=x/79f-.47f,py=y/143f-.77f;
+                    float light=Mathf.Exp(-3.4f*px*px-5.4f*py*py);
+                    wash.SetPixel(x,y,Color.Lerp(mid,lo,light*.93f));
+                }else wash.SetPixel(x,y,page&&v>.7f?Color.Lerp(mid,lo,(v-.7f)/.3f):Color.Lerp(hi,mid,v/(page?.7f:1f)));
             }
             wash.Apply(false,true);cache.Add(key,wash);return wash;
         }
@@ -66,16 +70,19 @@ public partial class BloomGame : MonoBehaviour {
     }
     Texture2D Art(string key){
         if(key==null)return Texture2D.whiteTexture;
+        if(key=="porcelain")key="Board/tile";
+        if(Theme==1&&key=="Board/tile")key="Board/pearlTile";
         shown.Add(key);if(cache.TryGetValue(key,out var value))return value;
         if(key=="dusk"||key=="frost"||key=="moonWash"||key.StartsWith("pearlWash")||key.StartsWith("pearlCard")||key.StartsWith("pearlSheet"))return Wash(key);
-        var raw=Resources.Load<TextAsset>("Art/"+key);if(!raw)throw new Exception("Missing art "+key);
+        // Cache both tile paintings separately so theme changes cannot reuse the other rim.
+        var raw=Resources.Load<TextAsset>("Art/"+(key=="Board/tile"?"porcelain":key=="Board/pearlTile"?"Board/tile":key));if(!raw)throw new Exception("Missing art "+key);
         var tex=new Texture2D(2,2,TextureFormat.RGBA32,true);
-        tex.name=key;tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;tex.mipMapBias=-.26f;
+        tex.name=key;tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Trilinear;tex.anisoLevel=4;tex.mipMapBias=key=="diamond"?0f:key.StartsWith("tile")||key=="Board/tile"?-.58f:-.26f;
         if(!tex.LoadImage(raw.bytes,true))throw new Exception("Texture decode "+key);
         Resources.UnloadAsset(raw);
         cache.Add(key,tex);return tex;
     }
-    void StartDraw(){frontImage=frontLabel=0;usedImages=usedText=0;shown.Clear();taps.Clear();anim.Clear();dirty=false;}
+    void StartDraw(){frontImage=frontLabel=0;usedImages=usedText=0;shown.Clear();taps.Clear();anim.Clear();dirty=false;ResetCue();}
     void EndDraw(){
         for(int i=usedImages;i<images.Count;i++)if(images[i].gameObject.activeSelf)images[i].gameObject.SetActive(false);
         for(int i=usedText;i<labels.Count;i++)if(labels[i].gameObject.activeSelf)labels[i].gameObject.SetActive(false);
@@ -147,19 +154,26 @@ public partial class BloomGame : MonoBehaviour {
     void Zone(Rect rect,Action tap,string key=""){if(tap!=null)taps.Add((rect,tap,key));}
     void Panel(Rect r,float radius=20){
         Shadow(r,radius+6,32,12,Col(0x251025,.23f));
-        Pic("pearlSheet"+Theme,r,White,radius+6);
+        if(Classic)Enamel(r,radius+6,PearlFace,Finish.Panel);
+        else Pic("pearlSheet"+Theme,r,White,radius+6);
     }
-    void Btn(string text,float x,float y,float w,Action action,bool gold=false,float h=44){
+    void Btn(string text,float x,float y,float w,Action action,bool gold=false,float h=44,bool result=false){
         var r=Box(x,y,w,h);
         bool down=held&&!dragged&&r.Contains(origin)&&r.Contains(pressAt);
         if(down){r=Grow(r,-1.5f);r.y+=2;}
         if(text=="×"){
-            Pearl(31,Box(x,y,down?22:26,down?22:26));
+            if(Classic)RoundButton(31,Box(x,y,down?29:32,down?29:32));
+            else Pearl(31,Box(x,y,down?22:26,down?22:26));
         }else{
             var color=action==null?PearlTone:gold?PearlAccent:PearlFace;
-            if(down)color=Color.Lerp(color,PearlInk,.095f);
+            var ink=action==null?PearlDim:gold?PrimaryInk:PearlInk;
+            if(result&&Classic){
+                color=gold?Col(0x216b84):Col(0xf2fcff);
+                ink=gold?White:Col(0x103f58);
+            }
+            if(down)color=Color.Lerp(color,ink,.095f);
             SoftControl(r,Mathf.Min(13,h*.32f),color);
-            Txt(text,Grow(r,-3),Mathf.Min(17,h*.37f),action==null?PearlDim:gold?White:PearlInk);
+            Txt(text,Grow(r,-3),Mathf.Min(17,h*.37f),ink);
         }
         Zone(Box(x,y,Mathf.Max(w,48),Mathf.Max(h,48)),action,text);
     }
@@ -173,8 +187,11 @@ public partial class BloomGame : MonoBehaviour {
     void Medallion(string icon,float x,float y,Action tap,float d=46,bool dot=false,string title=null){
         var r=Box(x,y,d,d);
         int cell=icon=="book"?18:icon=="crown"?16:icon=="atlasMap"?30:icon=="settings"?3:icon=="cameo"?24:icon=="scroll"?23:icon=="wand"?7:15;
-        SoftControl(r,d*.32f,PearlFace);
-        Pearl(cell,Grow(r,-d*.135f));
+        if(Classic&&cell==30)RoundButton(30,r);
+        else{
+            if(Classic)IconSurface(r,PearlFace);else SoftControl(r,d*.32f,PearlFace);
+            Pearl(cell,Grow(r,-d*.135f));
+        }
         if(dot)Fill(Box(r.xMax-2,r.y+5,10,10),Col(0xff5868),5);
         if(title!=null){Fill(Box(x,r.yMax,Mathf.Max(45,title.Length*7+10),18),Deep,9);Txt(title,Box(x,r.yMax,82,18),11);}
         float hit=Mathf.Max(48,d+6);Zone(Box(x,y,hit,hit),tap,icon);
@@ -182,9 +199,7 @@ public partial class BloomGame : MonoBehaviour {
     void NamePlate(int i,float x,float y,float w=245){
         var p=data.people[i];float h=w*.25f;
         Pic("ribbon",Box(x,y,w,h));
-        Fill(Box(x-w*.35f,y,h*.77f,h*.77f),Gold,h*.385f);
-        Fill(Box(x-w*.35f,y,h*.69f,h*.69f),Col(0x176173),h*.345f,true);
-        Txt(new string('S',1+Math.Min(2,i/4)),Box(x-w*.35f,y,h*.66f,h*.61f),h*.31f,Gold);
+        RaritySeal(i,x-w*.35f,y,h*.88f);
         if(w>200){
             Txt(p.name,Box(x+5,y-7,w*.49f,24),19);
             Txt(p.title,Box(x+5,y+10,w*.51f,17),11);

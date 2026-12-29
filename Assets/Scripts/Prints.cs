@@ -133,19 +133,18 @@ public partial class BloomGame {
     void RewardSeal(bool debut){
         float u=layout.Unit;
         int kind=rewardFrame;
-        float width=kind==0?76:kind==1?86:kind==2?81:78;
+        float width=kind==0?88:kind==1?86:kind==2?81:78;
         float x=layout.Right-(14+width/2)*u,y=layout.Top;
-        var tone=debut?Color.Lerp(PearlAccent,Col(0xbc6287),.78f):PearlAccent;
+        var tone=Classic?(debut?Col(0x954352):PearlFace):debut?Color.Lerp(PearlAccent,Col(0xbc6287),.78f):PearlAccent;
         string title=debut?L("初次相遇","First Meeting"):L("新卡片","New Card");
         float titleY,gemY;
         Color ink=White;
         if(kind==0){
-            // A pearl-trimmed bookmark with a semicircular bottom.
-            var tab=Box(x,y+21*u,width*u,125*u);
-            Shadow(tab,38*u,9*u,4*u,Fade(Deep,.19f));
-            Fill(tab,Col(0xffe5b7),38*u);
-            Fill(Grow(tab,-1.8f*u),tone,36.2f*u,true);
-            titleY=25;gemY=50;
+            // Bring back the pointed folded ribbon from the first wardrobe.
+            var tab=Box(x,y+46*u,width*u,92*u);
+            var ribbon=Pic(null,tab,debut?Col(0x8b384f):Col(0x275b73));
+            ribbon.material=GoldRelief(16);
+            titleY=26;gemY=53;
         }else if(kind==1){
             // Floating enamel plaque.
             var tag=Box(x,y+44*u,width*u,62*u);
@@ -169,8 +168,9 @@ public partial class BloomGame {
         }
         float tw=width-(kind==1?10:kind==3?17:7);
         Txt(title,Box(x,y+titleY*u,tw*u,22*u),14*u,ink);
-        Pearl(13,Box(x-12*u,y+gemY*u,21*u,21*u));
-        Txt(play.doubled?"+6":"+3",Box(x+12*u,y+gemY*u,27*u,24*u),16*u,kind==2?PearlInk:ink);
+        float jewel=kind==0?24:21;
+        Pearl(13,Box(x-(kind==0?15:12)*u,y+gemY*u,jewel*u,jewel*u));
+        Txt(play.doubled?"+6":"+3",Box(x+(kind==0?14:12)*u,y+gemY*u,30*u,24*u),(kind==0?17:16)*u,kind==2?PearlInk:ink);
     }
     void CardTurn(Rect rect,int first,string id,bool arch=false){
         if(!save.motion||!play.firstClear)return;
@@ -181,7 +181,7 @@ public partial class BloomGame {
         int end=usedImages;
         var outline=new Vector4(rect.width/rect.height,21/rect.height,arch?1:0,0);
         sweepArt.SetVector("_Outline",outline);reverseArt.SetVector("_Outline",outline);
-        var back=Pic(null,rect,PearlAccent);back.material=reverseArt;
+        var back=Pic(null,rect,Classic?PearlFace:PearlAccent);back.material=reverseArt;
         var emblem=Pearl(15,Box(195,rect.center.y,rect.width*.44f,rect.width*.44f));
         var shine=Pic(null,rect);shine.material=sweepArt;
         var layers=images.Skip(first).Take(end-first).ToArray();
@@ -235,7 +235,7 @@ public partial class BloomGame {
             int first=usedImages;
             Pic(null,Grow(new Rect(rect.x,rect.y+6,rect.width,rect.height),7),Col(0x2a3a54,.09f),21,true);
             Pic(null,Grow(rect,7),Col(0x8fabc4,.23f),21,true);
-            Pic(null,Grow(rect,5),White,20,true);
+            Pic(null,Grow(rect,5),Classic?Gold:White,20,true);
             Pic("paper"+who,rect,White,18,true);
             Pic("arch",Grow(rect,6),Fade(White,.75f));
             PrintFigure(id,who,Grow(rect,-9),false);
@@ -262,25 +262,30 @@ public partial class BloomGame {
         if(count>1){
             Btn("‹",layout.Left+33,rect.center.y,46,()=>{printIndex=(printIndex+count-1)%count;dirty=true;});
             Btn("›",layout.Right-33,rect.center.y,46,()=>{printIndex=(printIndex+1)%count;dirty=true;});
-            Txt((printIndex+1)+" / "+count,Box(layout.Left+52,top+34,78,23),14,moon?Ink:Cream);
+            Txt((printIndex+1)+" / "+count,Box(layout.Left+52,top+34,78,23),14,moon?PearlInk:Cream);
         }
         if(play.firstClear)RewardSeal(debut&&printIndex==0);
         else Label(new string('★',Math.Max(1,save.stars[level])),top+40*u,18,PearlAccent);
         if(offer){
+            int first=usedImages,label=usedText;
             float y=action-57*u;
             var b=Box(195,y,132*u,43*u);
             SoftControl(b,20*u,PearlFace);
-            Pearl(34,Box(195-38*u,y,28*u,28*u));
-            Pearl(13,Box(195-3*u,y,24*u,24*u));
-            Txt("+3",Box(195+32*u,y,46*u,29*u),17*u,PearlInk);
-            Zone(Grow(b,3*u),()=>Watch(VideoPlacement.ExtraShards),"extra-shards");
+            Pearl(13,Box(195-19*u,y,26*u,26*u));
+            Txt("+3",Box(195+17*u,y,43*u,29*u),18*u,PearlInk);
+            var flag=Box(b.xMax-4*u,b.y+4*u,22*u,22*u);
+            PlaySeal(flag,true);
+            CueButton(first,label,VideoPlacement.ExtraShards);
+            Action watch=()=>Watch(VideoPlacement.ExtraShards);
+            Zone(Grow(b,3*u),watch,"extra-shards");
+            Zone(Grow(flag,4*u),watch,"extra-shards-badge");
         }
-        Btn(L("地图","Map"),195-75*u,action,138*u,OpenMap,false,50*u);
-        Btn(level==287?L("返回地图","Return"):L("下一关","Next Level"),195+75*u,action,138*u,NextPuzzle,true,50*u);
+        Btn(L("地图","Map"),195-75*u,action,138*u,OpenMap,false,50*u,true);
+        Btn(level==287?L("返回地图","Return"):L("下一关","Next Level"),195+75*u,action,138*u,NextPuzzle,true,50*u,true);
         if(play.dailyBonus&&action+53*u<bottom){
-            Txt(L("每日首胜","Daily Win"),Box(195-28*u,action+45*u,96*u,26*u),13*u,moon?Ink:Cream);
+            Txt(L("每日首胜","Daily Win"),Box(195-28*u,action+45*u,96*u,26*u),13*u,moon?PearlInk:Cream);
             Pearl(13,Box(195+27*u,action+45*u,19*u,19*u));
-            Txt("+3",Box(195+53*u,action+45*u,33*u,24*u),14*u,moon?Ink:Cream);
+            Txt("+3",Box(195+53*u,action+45*u,33*u,24*u),14*u,moon?PearlInk:Cream);
         }
     }
 }

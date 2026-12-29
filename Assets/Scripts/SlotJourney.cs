@@ -1,5 +1,5 @@
 // [INPUT]: Journey 和角色目录。
-// [OUTPUT]: 海盐贝母首页、图鉴的动态剪影、章节进度、同行选择、结算及失败反馈。
+// [OUTPUT]: 角色名居中的青金首页、图鉴的动态剪影、章节进度、同行选择、结算及失败反馈。
 // [POS]: 游戏运行时中的SlotJourney。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 using UnityEngine;
@@ -62,7 +62,7 @@ public partial class BloomGame {
                 Txt(Number(l),Box(rail,y+d*.33f,35,18),12,Cream);
             }else{
                 Pearl(l==MapLevel?15:9,Box(rail,y-7,d*.52f,d*.5f));
-                Txt(Number(l),Box(rail,y+d*.24f,d,21),14,focus?Ink:Cream);
+                Txt(Number(l),Box(rail,y+d*.24f,d,21),14,focus?PearlInk:Cream);
             }
             Zone(Grow(disk,3),()=>{if(l==level)Gate(l);else Browse(l);});
         }
@@ -92,6 +92,20 @@ public partial class BloomGame {
         if(sheet!="")DrawSheet();
     }
     Material homeWindow,homeMist,homeShadow;
+    // One curved glass finish for the six side controls and their related
+    // surfaces. The highlight follows the radius, not the length of a bar.
+    void HomeBubble(Rect rect,float radius,Color tint,bool primary=false){
+        float blur=Mathf.Clamp(rect.height*.17f,3,12);
+        Shadow(rect,radius,blur,blur*.46f,Fade(Deep,.5f));
+        Enamel(rect,radius,tint,primary?Finish.Champagne:Finish.Bubble);
+    }
+    void HomeLabel(string text,Rect box,float size){
+        if(Classic){
+            var offset=box;offset.y+=Mathf.Max(1.2f,size*.0625f);
+            Txt(text,offset,size,Fade(Deep,.68f));
+        }
+        Txt(text,box,size,PearlInk);
+    }
     int FirstArc=>Mathf.Clamp(SelectedLevel-2,chapter*24,chapter*24+19);
     Vector2 ArcPoint(int n){
         float x=n==0?40:n==1?104:n==2?180:n==3?256:320;
@@ -123,9 +137,11 @@ public partial class BloomGame {
         Fill(area,Col(Pales[Theme]));
         homeMist.SetVector("_Crop",Crop(area,1.12f));
         homeMist.SetVector("_Scene",new Vector4(Mathf.Max(1,Mathf.Log(31*scale,2)),0,0,0));
-        Pic(place,area,Fade(White,.28f)).material=homeMist;
+        if(Classic)homeMist.SetVector("_Scene",new Vector4(Mathf.Max(1,Mathf.Log(13*scale,2)),0,1,0));
+        Pic(place,area,Fade(White,Classic?1:.28f)).material=homeMist;
         Shadow(window,window.width/2,20*u,10*u,Col(0x19577b,.145f));
         homeWindow.SetVector("_Crop",Crop(window,1));
+        if(Classic)Sparkles(10);
         Pic(place,window).material=homeWindow;
         var outfit=data.levels[level].style;
         if(outfit<0||!save.Available(who,outfit))outfit=save.wearing[who];
@@ -146,56 +162,69 @@ public partial class BloomGame {
             var p=ArcPoint(i);bool selected=target==level,done=target<save.cleared;
             float size=(selected?65:48)*u;
             var node=Box(p.x,p.y,size,size);
-            if(selected)Fill(Grow(node,6*u),Fade(White,.533f),size*.5f+6*u);
-            SoftControl(node,size*.5f,selected?PearlFace:PearlGlass);
-            if(!selected&&done)CompanionIcon(data.levels[target].fairy,p.x,p.y,size);
+            if(Classic){
+                if(selected)Shadow(Grow(node,4*u),size*.5f+4*u,10*u,0,Col(0xffda86,.5f));
+                HomeBubble(node,size*.5f,selected?Col(0x76b2b0):Col(0x347684));
+                if(selected){
+                    float y=node.y-((h/w>1.96f)?9:3)*u;
+                    Inlay(p.x,y,12*u,Col(0xd69949));Inlay(p.x,y,9.5f*u,Cream);
+                }
+            }else{
+                if(selected)Fill(Grow(node,6*u),Fade(White,.533f),size*.5f+6*u);
+                SoftControl(node,size*.5f,selected?PearlFace:PearlGlass);
+            }
+            if(!selected&&done)CompanionIcon(data.levels[target].fairy,p.x,p.y,Classic?size-2.6f*u:size);
             else{
                 bool flower=selected&&target<=save.cleared;
-                float d=(flower?50:26)*u;
+                float d=(Classic?(flower?55:30):(flower?50:26))*u;
                 Pearl(flower?15:9,Box(p.x,p.y,d,d));
             }
             string number=(target+1).ToString();
             float badgeH=(selected?28:23)*u;
             float badgeW=(20+number.Length*(selected?9.8f:7.3f))*u;
             var tag=Box(p.x,node.yMax+11*u-badgeH/2,badgeW,badgeH);
-            Fill(tag,selected?PearlAccent:PearlFace,tag.height/2);
+            if(Classic)HomeBubble(tag,tag.height/2,selected?PearlFace:Col(0x163d52));
+            else Fill(tag,selected?PearlAccent:PearlFace,tag.height/2);
             Txt(number,Grow(tag,1),u*(selected?17:13),selected?White:PearlInk);
             Zone(Box(p.x,p.y+5,Mathf.Max(54,size),size+18),()=>{if(target==level)Gate(target);else Browse(target);});
         }
         float titleY=layout.Y(595.5f);
         var name=data.people[who].name;
-        float nameWidth=Mathf.Clamp(name.Length*17.1f,66,188)*u;
-        float first=195-(nameWidth+109*u)*.5f;
-        Txt(name,Box(first+nameWidth/2,titleY,nameWidth+21*u,46*u),30*u,PearlInk);
-        float starX=first+nameWidth+62.5f*u;
-        var stars=Box(starX,titleY,93*u,34*u);
-        SoftControl(stars,17*u,PearlGlass);
-        Pearl(17,Box(starX-27*u,titleY,22*u,22*u));
-        Txt(save.stars.Skip(chapter*24).Take(24).Sum()+" / 72",Box(starX+12*u,titleY,57*u,24*u),14*u,PearlInk);
-        Zone(Grow(stars,6),()=>Overlay("progress"));
+        // Chapter progress remains accessible from the chapter title.
+        HomeLabel(name,Box(195,titleY,layout.content.width-80*u,46*u),30*u);
         float head=layout.MapRow(0);
         string caption=L("第"+new[]{"一","二","三","四","五","六","七","八","九","十","十一","十二"}[chapter]+"章　"+ChapterName(chapter),(chapter+1)+" · "+data.journeys[chapter]);
         var heading=Box(195,head,Mathf.Min(199,save.chinese?40+17*caption.Length:192)*u,38*u);
-        SoftControl(heading,19*u,PearlGlass);
-        Txt(caption,Grow(heading,-3),17*u,PearlInk);
+        if(Classic)HomeBubble(heading,19*u,PearlFace);
+        else SoftControl(heading,19*u,PearlGlass);
+        if(Classic && save.chinese){
+            Inlay(heading.x+9*u,head,4.5f*u,Gold);
+            Inlay(heading.xMax-9*u,head,4.5f*u,Gold);
+        }
+        HomeLabel(caption,Grow(heading,-3),17*u);
         Zone(Grow(heading,4),()=>Overlay("progress"));
         void Side(bool right,int row,int icon,Action click){
-            var pt=layout.MapButton(right,row).center;PearlButton(icon,pt.x,pt.y,48*u,click);
+            var pt=layout.MapButton(right,row).center;PearlButton(icon,pt.x,pt.y,48*u,click,bubble:Classic);
         }
         if(tryTheme<0)Side(false,0,0,()=>{if(save.CheckIn()){Commit();Notice(L("已签到","Daily gift collected"));}else Notice(L("今天已签到","Already collected today"));});
         Side(false,1,1,()=>Overlay("chapters"));Side(false,2,2,()=>Overlay("daily"));
         Side(true,0,3,()=>Go("Settings"));Side(true,1,4,()=>Overlay("help"));Side(true,2,5,OpenMap);
         if(tryTheme>=0)return;
         float bar=layout.BarY;
-        Fill(Box(195,bar,w-36*u,74*u),PearlGlass,26*u);
+        var dock=Box(195,bar,w-36*u,74*u);
+        if(Classic)HomeBubble(dock,26*u,Col(0x18465a));
+        else Fill(dock,PearlGlass,26*u);
         float ax=layout.Left+53.5f*u;
-        if(Partner>=0){CompanionIcon(Partner,ax,bar,51*u);Zone(Box(ax,bar,60*u,60*u),ShowCompanions);}
-        else PearlButton(15,ax,bar,50*u,ShowCompanions);
-        PearlButton(18,layout.Right-53*u,bar,50*u,GoShelf);
+        if(Partner>=0){
+            if(Classic)HomeBubble(Box(ax,bar,55*u,55*u),27.5f*u,PearlFace);
+            CompanionIcon(Partner,ax,bar,51*u);Zone(Box(ax,bar,60*u,60*u),ShowCompanions);}
+        else PearlButton(15,ax,bar,50*u,ShowCompanions,bubble:Classic);
+        PearlButton(18,layout.Right-53*u,bar,50*u,GoShelf,bubble:Classic);
         var action=Box(195,bar,151*u,54*u);
-        SoftControl(action,17*u,PearlAccent);
+        if(Classic)HomeBubble(action,17*u,level>save.cleared?PearlFace:PearlAccent,level<=save.cleared);
+        else SoftControl(action,17*u,PearlAccent);
         Pearl(level>save.cleared?9:33,Box(195-38*u,bar,27*u,27*u));
-        Txt(level>save.cleared?L("未解锁","Locked"):L("第 "+(level+1)+" 关","Level "+(level+1)),Box(195+18*u,bar,86*u,32*u),18*u,White);
+        Txt(level>save.cleared?L("未解锁","Locked"):L("第 "+(level+1)+" 关","Level "+(level+1)),Box(195+18*u,bar,86*u,32*u),18*u,level>save.cleared?White:PrimaryInk);
         Zone(action,()=>Gate(level));
         if(sheet!="")DrawSheet();
     }
@@ -204,12 +233,19 @@ public partial class BloomGame {
         SetTable(play);
     }
     void NextPuzzle(){
+        if(breaks.Busy||videoFlow.Busy)return;
+        if(sheet=="win"&&breaks.Begin(LevelInterstitial,play,Time.unscaledTime,save.ads)){
+            CancelTouch();return;
+        }
+        AdvanceLevel();
+    }
+    void AdvanceLevel(){
         int next=play.mode==0?play.level+1:MapLevel;
         OpenMap();if(next<288)Gate(next);
     }
     bool CanOffer(VideoPlacement spot){
         save.Midnight();
-        if(!save.ads||save.rewards>=8)return false;
+        if(!save.ads||breaks.Busy||save.rewards>=8)return false;
         if(spot==VideoPlacement.SkillRefill&&(!SkillAvailable||save.refills>=3))return false;
         if(spot==VideoPlacement.Rescue&&(!CurrentRun||play.TimedOut))return false;
         return videoFlow.Available(RewardedVideo,play,spot);
@@ -219,11 +255,13 @@ public partial class BloomGame {
         if(!CanOffer(spot)||!videoFlow.Begin(RewardedVideo,play,spot)){
             VideoNotice(L("视频暂时不可用","Video unavailable."));return;
         }
+        breaks.Rewarded(Time.unscaledTime);
         CancelTouch();dirty=true;
     }
     void CheckVideo(){
         if(videoFlow.Busy){
             if(!videoFlow.Poll(Mathf.Min(Time.unscaledDeltaTime,.25f),play,save.shards,Hero,out var spot,out var result))return;
+            breaks.Rewarded(Time.unscaledTime);
             readyCheck=0;videoReady=false;dirty=true;CancelTouch();
             if(result!=VideoResult.Earned){
                 VideoNotice(result==VideoResult.Closed?L("未看完视频","Video closed."):L("视频暂时不可用","Video unavailable."));
@@ -272,7 +310,7 @@ public partial class BloomGame {
         MenuText(L(ChapterName(c),data.journeys[c]),303);
         MenuText(save.cleared+" / 288",344);
         MenuText("★  "+save.stars.Skip(c*24).Take(24).Sum()+" / 72",385);
-        MenuText(data.people[who].name+L("  ·  碎片 ","  ·  Shards ")+save.shards[who],426);
+        MenuText(data.people[who].name+L("  ·  钻石 ","  ·  Diamonds ")+save.shards[who],426);
         MenuButton(33,L("继续闯关","Continue"),180,500,()=>Gate(MapLevel),true);
     }
     void DrawSheet(){
