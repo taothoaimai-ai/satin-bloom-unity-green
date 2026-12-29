@@ -46,6 +46,8 @@ public partial class BloomGame {
                 Verify(r.yMin>layout.NameZone.yMax&&r.yMax<layout.TrayZone.yMin,"board spacing");
                 Verify(layout.safe.Contains(r.min)&&layout.safe.Contains(r.max),"tile safe");
             }
+            if(play.CanExpand)Verify(ExtendButton.xMin>Rack.xMax&&layout.safe.Contains(ExtendButton.max)&&
+                ExtendButton.center.x-19.5f*layout.Unit>Slot(play.capacity-1).xMax,"separate slot and ad button");
             for(int j=0;j<play.capacity;j++)
                 Verify(layout.TrayZone.Contains(Slot(j).center)&&layout.safe.Contains(Slot(j).max),"tray safe");
         }
@@ -176,17 +178,22 @@ public partial class BloomGame {
         float riverScroll=scroll;
         Tap(layout.Right-40,layout.MapRow(0));yield return Wait(.11f);
         Verify(route=="Settings","map settings");Shot("map-settings");
-        bool originalMotion=save.motion;
-        Tap(MenuX(276),MenuY(300));yield return Wait(.15f);
+        Verify(music&&music.loop&&music.clip&&music.clip.length>50,"original soundtrack");
+        Tap(MenuX(276),MenuY(276));yield return Wait(.21f);
+        Verify(save.musicOff&&!music.isPlaying,"mute music");
+        Tap(MenuX(276),MenuY(276));yield return Wait(.19f);
+        Verify(!save.musicOff&&music.isPlaying&&!save.sound,"independent music");
+        var originalMotion=save.motion;
+        Tap(MenuX(276),MenuY(326));yield return Wait(.15f);
         Verify(save.motion!=originalMotion,"settings animation switch");
-        Tap(MenuX(276),MenuY(300));yield return Wait(.15f);
+        Tap(MenuX(276),MenuY(326));yield return Wait(.15f);
         Verify(save.motion==originalMotion,"restore animation switch");
         int signals=hapticEvents;
-        Tap(MenuX(276),MenuY(351));yield return Wait(.12f);
+        Tap(MenuX(276),MenuY(376));yield return Wait(.12f);
         Verify(save.hapticsOff&&hapticEvents==signals,"disable haptics");
-        Tap(MenuX(276),MenuY(351));yield return Wait(.12f);
+        Tap(MenuX(276),MenuY(376));yield return Wait(.12f);
         Verify(!save.hapticsOff&&hapticEvents==signals+1,"enable haptics");
-        Tap(195,MenuY(535));yield return Wait(.14f);
+        Tap(195,MenuY(557));yield return Wait(.14f);
         Verify(route=="Map"&&Mathf.Abs(scroll-riverScroll)<.1f,"return from settings");
         Tap(layout.Right-40,layout.MapRow(2));yield return Wait(.15f);
         Verify(Mathf.Abs(scroll-homeScroll)<.1f&&sheet=="","compass recenter");
@@ -269,6 +276,13 @@ public partial class BloomGame {
         }
         yield return Wait(.42f);Verify(play.done&&save.cleared==1,"clear");Shot("win-turn");
         yield return Wait(.78f);Shot("win");save.sound=false;
+        Tap(195,400);yield return Wait(.3f);
+        Verify(bare&&sheet=="win"&&detailId=="hero0","win portrait");Shot("portrait-full");
+        Tap(195,422);yield return Wait(.18f);Back();
+        Verify(bare&&sheet=="win"&&replyEnd>Time.unscaledTime,"only X dismisses");
+        var portraitClose=ClosePortraitButton.center;
+        Tap(portraitClose.x,portraitClose.y);yield return Wait(.2f);
+        Verify(!bare&&sheet=="win"&&play.done,"win preserved");
         save.chinese=false;dirty=true;yield return Wait(.18f);Shot("win-en");save.chinese=true;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR
         RewardedVideo=video;dirty=true;
@@ -367,7 +381,10 @@ public partial class BloomGame {
         yield return Claim(addSlot.x,addSlot.y,VideoPlacement.ExtraSlot);
         Verify(sheet==""&&!play.Lost&&play.capacity==5&&play.board.tray.Count==4&&SkillAvailable,"expand while full");CheckTable();Shot("expanded");
         Tap(layout.Right-40*layout.Unit,layout.Top+46*layout.Unit);yield return Wait(.12f);Shot("expand-pause");
-        yield return Claim(MenuX(285),MenuY(292),VideoPlacement.ExtraSlot);
+        Back();yield return Wait(.4f);
+        Verify(sheet==""&&taps.Any(t=>t.key=="expand-rack"),"expand from board");Shot("expand-rack");
+        yield return Claim(ExtendButton.center.x,ExtendButton.center.y,VideoPlacement.ExtraSlot);
+        Verify(taps.All(t=>t.key!="expand-rack"),"button removed at cap");
         Verify(play.capacity==6&&play.extraSlots==2&&!play.CanExpand&&play.board.tray.Count==4,"six slots");CheckTable();Shot("six");
         Replay();yield return Wait(.2f);Verify(play.capacity==4&&play.extraSlots==0,"extra slots reset");
         RewardedVideo=null;journey.main=unfinished;
@@ -522,7 +539,7 @@ public partial class BloomGame {
         OpenMap();Go("Settings");yield return Wait(.16f);
         save.shards[0]=60;
         int shards=save.shards.Sum();
-        Tap(MenuX(112.5f),MenuY(464));yield return Wait(.14f);Verify(route=="Themes","theme entry");Shot("pearl-shop");
+        Tap(MenuX(112.5f),MenuY(489));yield return Wait(.14f);Verify(route=="Themes","theme entry");Shot("pearl-shop");
         float themeY=layout.Y(318);
         Tap(195,themeY);yield return Wait(.18f);
         Verify(tryTheme==1&&Theme==1&&save.theme==0&&save.shards.Sum()==shards,"theme trial");Shot("theme-preview");

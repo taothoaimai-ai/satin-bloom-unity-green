@@ -27,7 +27,7 @@ public partial class BloomGame {
         springTarget=zone;springDown=Time.unscaledTime;springUp=-1;
     }
     void StartPageSpring(){
-        string page=route+"|"+sheet+"|"+tryTheme+"|"+previewTheme+"|"+galleryPose;
+        string page=route+"|"+detailId+"|"+sheet+"|"+tryTheme+"|"+previewTheme+"|"+galleryPose;
         if(route=="Map")page+="|"+SelectedLevel;
         if(sheet=="companions")page+="|"+partnerPage;
         if(route=="Collection")page+="|"+save.shelfPage;

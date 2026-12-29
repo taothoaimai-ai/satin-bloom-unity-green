@@ -14,6 +14,7 @@ Shader "SatinBloom/CardDetails" {
      #pragma fragment frag
      #include "UnityCG.cginc"
      float _Style,_Sweep;
+     float4 _Outline;
      struct V {float4 pos:POSITION;float4 col:COLOR;float2 uv:TEXCOORD0;};
      struct F {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float4 col:COLOR;};
      F vert(V v){ F o; o.pos=UnityObjectToClipPos(v.pos);o.uv=v.uv;o.col=v.col;return o; }
@@ -32,8 +33,11 @@ Shader "SatinBloom/CardDetails" {
              c=lerp(c,lerp(float3(.94,.73,.45),float3(1,.96,.82),saturate(seam*6)),mask(-seam));
              return half4(c,a*i.col.a);
          }
-         float2 q=abs((p-.5)*float2(1,1.53))-float2(.425,.69);
-         float dist=length(max(q,0))+min(max(q.x,q.y),0)-.075;
+         // The same signed distance as the front face in BloomUI.
+         float2 halfSize=float2(_Outline.x,1)*.5;
+         float r=p.y<.5&&_Outline.z>.5?min(.5,halfSize.x):_Outline.y;
+         float2 q=abs((p-.5)*2*halfSize)-halfSize+r;
+         float dist=(length(max(q,0))+min(max(q.x,q.y),0)-r)/_Outline.x;
          if(_Style<1.5){
              float v=(p.x+.52*p.y)-_Sweep;
              float striation=.28*exp(-50*v*v)+.34*exp(-560*v*v)+.14*exp(-950*(v+.124)*(v+.124));

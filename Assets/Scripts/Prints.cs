@@ -14,6 +14,20 @@ namespace SatinBloom {
 [Serializable] public class PrintBook {
     public bool full;
     public PrintDrop[] levels;
+    // Keep earned slots and authored costumes fixed. Reorder the remaining
+    // photo slots within each actual owner's collection, including bonus cards.
+    public void RankUnopened(Portrait[] art,int first){
+        var photos=art.Where(p=>p.who!=9).ToDictionary(p=>p.id);
+        var upcoming=levels.Where(r=>r.level>=first).ToArray();
+        var queues=upcoming.SelectMany(r=>new[]{r.id}.Concat(r.bonus))
+            .Where(photos.ContainsKey).Select(id=>photos[id]).GroupBy(p=>p.who)
+            .ToDictionary(g=>g.Key,g=>new Queue<string>(g.OrderBy(p=>p.rank).Select(p=>p.id)));
+        string NextId(string id)=>photos.TryGetValue(id,out var p)?queues[p.who].Dequeue():id;
+        foreach(var row in upcoming){
+            row.id=NextId(row.id);
+            for(int i=0;i<row.bonus.Length;i++)row.bonus[i]=NextId(row.bonus[i]);
+        }
+    }
     public Dictionary<string,int> Ownership(){
         var table=new Dictionary<string,int>();
         foreach(var drop in levels){
@@ -32,6 +46,9 @@ public partial class BloomGame {
     int printIndex,lookPage;
     void ReadPrints(){
         printBook=JsonUtility.FromJson<PrintBook>(Resources.Load<TextAsset>("AlbumRewards").text);
+        if(!save.orderedAlbum){save.legacyPrintCount=save.cleared;save.orderedAlbum=true;}
+        IndexPrints();
+        printBook.RankUnopened(portraits,save.legacyPrintCount);
         unlockedAfter=printBook.Ownership();
         pearlGrids=JsonUtility.FromJson<PearlAtlas>(Resources.Load<TextAsset>("Pearls").text).grids;
     }
@@ -98,7 +115,7 @@ public partial class BloomGame {
             var r=Fit(bounds,p.width/(float)p.height);
             var image=Pic(Preview(id),r,locked?Deep:White);
             if(!locked){Load(p);if(fullRes&&fullRes.name==id)image.texture=fullRes;}
-            Float(image,2.1f,1.12f);
+            AnimateOriginal(image,who,0,false,locked,p);
         }
     }
     Material foldArt,sweepArt,reverseArt;
@@ -122,13 +139,15 @@ public partial class BloomGame {
         Pearl(13,Box(x-17*u,y+61*u,27*u,27*u));
         Txt(play.doubled?"+6":"+3",Box(x+16*u,y+61*u,35*u,29*u),18*u,Cream);
     }
-    void CardTurn(Rect rect,int first,string id){
+    void CardTurn(Rect rect,int first,string id,bool arch=false){
         if(!save.motion||!play.firstClear)return;
         if(lastWin!=play||id!=turnedId){
             lastWin=play;turnedId=id;turnStart=Time.unscaledTime;
         }
         if(Time.unscaledTime-turnStart>1.02f)return;
         int end=usedImages;
+        var outline=new Vector4(rect.width/rect.height,21/rect.height,arch?1:0,0);
+        sweepArt.SetVector("_Outline",outline);reverseArt.SetVector("_Outline",outline);
         var back=Pic(null,rect,PearlAccent);back.material=reverseArt;
         var emblem=Pearl(15,Box(195,rect.center.y,rect.width*.44f,rect.width*.44f));
         var shine=Pic(null,rect);shine.material=sweepArt;
@@ -181,13 +200,13 @@ public partial class BloomGame {
         if(moon){
             Pic("moonWash",layout.screen);
             int first=usedImages;
-            Shadow(rect,25,20,10,Col(0x2a3a54,.16f));
+            Pic(null,Grow(new Rect(rect.x,rect.y+6,rect.width,rect.height),7),Col(0x2a3a54,.09f),21,true);
             Pic(null,Grow(rect,7),Col(0x8fabc4,.23f),21,true);
             Pic(null,Grow(rect,5),White,20,true);
             Pic("paper"+who,rect,White,18,true);
             Pic("arch",Grow(rect,6),Fade(White,.75f));
             PrintFigure(id,who,Grow(rect,-9),false);
-            CardTurn(rect,first,id);
+            CardTurn(Grow(rect,7),first,id,true);
             Label(person.name,stageBottom+30*u,29*u,Ink);
         }else{
             Garden(who);
@@ -206,7 +225,7 @@ public partial class BloomGame {
             Btn(ResumeAt(level)!=null?L("继续","Resume"):L("开始","Play"),195,action,176,()=>StartCampaign(level),true,51);
             return;
         }
-        Zone(rect,()=>{if(save.sound){voice.clip=Resources.Load<AudioClip>("Voices/v"+who+"_"+line);voice.Play();line=(line+1)%3;}});
+        Zone(rect,()=>OpenPicture(who,id),"reward-portrait");
         if(count>1){
             Btn("‹",layout.Left+33,rect.center.y,46,()=>{printIndex=(printIndex+count-1)%count;dirty=true;});
             Btn("›",layout.Right-33,rect.center.y,46,()=>{printIndex=(printIndex+1)%count;dirty=true;});

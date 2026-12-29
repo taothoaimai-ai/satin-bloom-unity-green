@@ -46,7 +46,21 @@ public partial class BloomGame {
             Verify(route=="Settings","privacy back");
         }
         Back();yield return null;yield return endFrame;
+        var migration=JsonUtility.FromJson<PrintBook>(Resources.Load<TextAsset>("AlbumRewards").text);
+        var earned=migration.Ownership().Where(pair=>pair.Value<150).ToArray();
+        migration.RankUnopened(portraits,150);
+        var after=migration.Ownership();
+        Verify(earned.All(pair=>after[pair.Key]==pair.Value),"keep existing rewards");
+        foreach(var group in portraits.Where(p=>p.who!=9).GroupBy(p=>p.who)){
+            var order=printBook.levels.SelectMany(r=>new[]{r.id}.Concat(r.bonus))
+                .Where(id=>group.Any(p=>p.id==id)).Select(PrintRank).ToArray();
+            Verify(order.SequenceEqual(order.OrderBy(x=>x))&&order.Length==group.Count(),"photo order");
+        }
         save.cleared=288;
+        foreach(int who in Characters()){
+            var ranks=Filtered(who).Select(PrintRank).ToArray();
+            Verify(ranks.SequenceEqual(ranks.OrderBy(r=>r)),"mixed gallery sort "+who);
+        }
         Press(new Vector2(192,420));Release(new Vector2(192,420));
         yield return new WaitForSecondsRealtime(.76f);yield return endFrame;
         Verify(route=="Collection","enter");Shot("index");
@@ -64,6 +78,19 @@ public partial class BloomGame {
             yield return endFrame;
             Verify(fullRes&&fullRes.width==p.width&&fullRes.height==p.height&&fullRes.mipmapCount>1&&fullRes.filterMode==FilterMode.Trilinear,p.id+" image");
             Verify(images.Take(usedImages).Any(im=>im.texture==fullRes),p.id+" on screen");
+            Verify(bare&&detailId==p.id,"opens full "+p.id);
+            if(p.id=="Selene-Pick02"){
+                voice.volume=0;fx.volume=0;save.sound=true;
+                var contact=new Vector2(195,422)+Vector2.Scale(chestPoint-Vector2.one*.5f,viewSize);
+                Press(contact);Release(contact);
+                Verify(chestImpulse>.15f&&hipImpulse<.04f,"localized tap");
+                yield return new WaitForSecondsRealtime(.16f);yield return endFrame;
+                Verify(bare&&replyEnd>Time.unscaledTime&&voice.clip&&voice.clip.name=="v"+p.who+"_0"&&answer==data.people[p.who].lines[0],"portrait reply");
+                Shot("portrait-response");Back();Verify(bare,"back stays on picture");
+                contact=new Vector2(195,422)+Vector2.Scale(hipPoint-Vector2.one*.5f,viewSize);
+                Press(contact);Release(contact);Verify(hipImpulse>.14f,"second region");
+                save.sound=false;
+            }
             Debug.Log("BLOOM PORTRAIT "+p.id+" mips="+fullRes.mipmapCount+" px="+fullRes.width+"x"+fullRes.height);
             if(p.id=="Milu-Pick07" || p.id=="Shanti-Pick03" || p.id=="Ruby-Pick11" || p.id=="Selene-Pick02" || p.id=="Lila-Pick01"){
                 yield return new WaitForSecondsRealtime(.52f);yield return endFrame;Shot(p.name);
@@ -75,6 +102,10 @@ public partial class BloomGame {
         Press(new Vector2(180,400));Drag(new Vector2(380,685));Release(new Vector2(380,685));
         yield return endFrame;Verify(zoom==2&&pan.sqrMagnitude>0,"pan");Shot("zoom");Back();
         yield return null;yield return endFrame;
+        Verify(bare,"back kept zoom");
+        var close=ClosePortraitButton.center;Press(close);Release(close);
+        yield return null;yield return endFrame;
+        Verify(!bare&&route=="Viewer"&&zoom==1,"close returns to viewer");
         var former=save.portraitId;Favorite();var snapshot=new ProgressStore(store.directory).Read();
         Verify(snapshot.favorites.Contains(former)&&snapshot.portraitId==former&&snapshot.route=="Viewer","restore");
         Press(new Vector2(311,310));Release(new Vector2(102,312));Verify(save.portraitId!=former,"swipe");

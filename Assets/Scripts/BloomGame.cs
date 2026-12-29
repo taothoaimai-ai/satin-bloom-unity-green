@@ -14,7 +14,8 @@ using UnityEngine.Networking;
 namespace SatinBloom {
 [Serializable] public sealed class Portrait {
     public string name,id,sha256;
-    public int width,height,who;
+    public int width,height,who,rank;
+    public int[] focus;
     public bool hasAlpha;
     public string Relative=>"Portraits/"+name+"/"+id+".png";
 }
@@ -26,7 +27,7 @@ public partial class BloomGame : MonoBehaviour {
     Catalog data;
     Portrait[] portraits;
     ProgressStore store;
-    AudioSource fx,voice;
+    AudioSource fx,voice,music;
     string qa,route,notice="";
     public static IRewardedVideo RewardedVideo {get;set;}
     readonly RewardFlow videoFlow=new RewardFlow();
@@ -54,7 +55,6 @@ public partial class BloomGame : MonoBehaviour {
         if(q>=0&&q+1<args.Length){qa=args[q+1];Application.runInBackground=true;SimulateInsets(args);}
         data=Catalog.Current=JsonUtility.FromJson<Catalog>(Resources.Load<TextAsset>("Bloom").text);
         portraits=JsonUtility.FromJson<Portfolio>(Resources.Load<TextAsset>("Portraits").text).items;
-        ReadPrints();
         string dir=qa==null?Application.persistentDataPath:Path.Combine(qa,"testsave");
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
         if(qa==null)dir=Path.GetFullPath(Path.Combine(Application.dataPath,"..","Saves"));
@@ -64,10 +64,16 @@ public partial class BloomGame : MonoBehaviour {
         save.favorites=save.favorites??new List<string>();
         save.person=Mathf.Clamp(save.person,0,data.people.Length-1);
         if(qa!=null){save=new Profile{chinese=true};save.sound=false;}
+        ReadPrints();
         route=save.route;
         if(route=="Outfits"&&!save.Has(save.person))route="Collection";
         if(route=="Viewer"&&!ValidId(save.person,save.portraitId))route="Collection";
         fx=gameObject.AddComponent<AudioSource>();voice=gameObject.AddComponent<AudioSource>();
+        music=gameObject.AddComponent<AudioSource>();
+        music.playOnAwake=false;music.loop=true;music.spatialBlend=0;
+        music.clip=Resources.Load<AudioClip>("Sound/PearlTide");
+        music.volume=0;music.mute=qa!=null;
+        if(music.clip&&!save.musicOff)music.Play();
         CreateUI();since=Time.unscaledTime;
         InitSlots();
         if(route=="Guide")BeginGuide(true);
@@ -109,6 +115,7 @@ public partial class BloomGame : MonoBehaviour {
     void Notice(string msg){videoNotice=false;notice=msg;noticeEnd=Time.unscaledTime+1.5f;dirty=true;}
     bool settingsFromMap;
     void Go(string dst){
+        if(bare)ClosePicture();
         if(dst=="Settings"&&route!="Privacy"&&route!="Themes")settingsFromMap=route=="Map";
         route=dst;since=Time.unscaledTime;held=false;notice="";dragged=false;
         if(dst=="Table")printIndex=0;
@@ -116,6 +123,7 @@ public partial class BloomGame : MonoBehaviour {
         dirty=true;Commit();
     }
     void Back(){
+        if(bare)return;
         if(videoFlow.Busy){CancelVideo();return;}
         if(sheet=="casting"){FinishSpell();return;}
         if(moving)return;
@@ -126,14 +134,13 @@ public partial class BloomGame : MonoBehaviour {
         if(route=="Privacy"){Go("Settings");return;}
         if(route=="Settings"&&settingsFromMap){Go("Map");return;}
         if(route=="Table"){OpenMap();return;}
-        if(route=="Viewer"&&(zoom>1||bare)){bare=false;Zoom(1,Vector2.zero);dirty=true;return;}
         if(route=="Viewer")Go("Outfits");
         else if(route=="Outfits")Go("Collection");
         else if(route!="Title")Go("Title");
     }
     Vector2 Point(Vector2 v)=>layout.Local(v);
     void Press(Vector2 pos){
-        if(route=="Guide"&&(moving||dirty)){CancelTouch();return;}
+        if((bare&&dirty)||(route=="Guide"&&(moving||dirty))){CancelTouch();return;}
         if(!layout.safe.Contains(pos)){CancelTouch();return;}
         lastContact=Time.unscaledTime;pointerAim=new Vector2(Mathf.Clamp(pos.x/195-1,-1,1),Mathf.Clamp((pos.y-422)*2/layout.content.height,-1,1));
         pressedTile=Hit(pos);scrollStart=scroll;
@@ -151,14 +158,14 @@ public partial class BloomGame : MonoBehaviour {
         lastContact=Time.unscaledTime;pointerAim=new Vector2(Mathf.Clamp(pos.x/195-1,-1,1),Mathf.Clamp((pos.y-422)*2/layout.content.height,-1,1));
         if(route=="Map"&&sheet==""&&Mathf.Abs(d.y)>10){scroll=Mathf.Clamp(scrollStart-d.y,0,layout.maxScroll);dirty=true;}
         if(d.sqrMagnitude>100)dragged=true;
-        if(dragged&&route=="Viewer"&&zoom>1){pan=dragStart+d;LimitPan();}
+        if(dragged&&bare&&zoom>1){pan=dragStart+d;LimitPan();}
     }
     void Release(Vector2 pos){
         if(!held)return;
         if(!layout.safe.Contains(pos)){CancelTouch();return;}
         Drag(pos);held=false;var d=pos-origin;
         if(peeking){peeking=false;dirty=true;pressed=null;return;}
-        if(route=="Table"&&dragged&&pressedTile>=0&&sheet==""&&!moving){
+        if(!bare&&route=="Table"&&dragged&&pressedTile>=0&&sheet==""&&!moving){
             int to=Hit(pos);
             if(to>=0&&to!=pressedTile){
                 if(play.Free(pressedTile)&&play.Free(to)&&play.Face(to)==play.Face(pressedTile))StartCoroutine(Execute(pressedTile,to));
@@ -166,12 +173,19 @@ public partial class BloomGame : MonoBehaviour {
             }else if(to==pressedTile||play.capacity>0&&layout.TrayZone.Contains(pos))ChooseTile(pressedTile);
         }
         else if(route=="Guide"&&dragged&&galleryPose<0&&GuideStep<5)GuideDrag(origin,pos);
-        else if(!dragged&&pressed!=null&&Grow(pressedZone,6).Contains(pos)){if(route!="Table"&&route!="Map")Tick();pressed.Invoke();}
+        else if(!dragged&&pressed!=null&&Grow(pressedZone,6).Contains(pos)){if(!bare&&route!="Table"&&route!="Map")Tick();pressed.Invoke();}
         else if(zoom<=1&&Mathf.Abs(d.x)>42&&Mathf.Abs(d.x)>Mathf.Abs(d.y)*1.35f)Turn(d.x<0?1:-1);
         pressed=null;
     }
     void Turn(int step){
         direction=step;
+        if(bare){
+            if(route=="Viewer"&&zoom<=1){
+                var ids=Filtered(save.person);
+                if(ids.Length>1){Next(step);OpenPicture(save.person,save.portraitId);}
+            }
+            return;
+        }
         if(route=="Guide"&&galleryPose>=0)ShowLuin((galleryPose+3+step)%3);
         if(route=="Themes"&&tryTheme>=0&&previewTheme<0){tryTheme=(tryTheme+4+step)%4;dirty=true;}
         else if(route=="Map"&&sheet=="")Browse(SelectedLevel+step);
@@ -187,7 +201,7 @@ public partial class BloomGame : MonoBehaviour {
             var a=Input.GetTouch(0);var b=Input.GetTouch(1);CancelTouch();pinched=true;
             var now=a.position-b.position;
             var prev=now-a.deltaPosition+b.deltaPosition;
-            if(route=="Viewer"&&prev.magnitude>1)Zoom(zoom*now.magnitude/prev.magnitude,Point((a.position+b.position)/2));
+            if((bare||route=="Viewer")&&prev.magnitude>1)Zoom(zoom*now.magnitude/prev.magnitude,Point((a.position+b.position)/2));
             return;
         }
         if(pinched){if(Input.touchCount==0)pinched=false;return;}
@@ -202,13 +216,22 @@ public partial class BloomGame : MonoBehaviour {
             return;
         }
         Vector2 cursor=Point(Input.mousePosition);
-        if(route=="Viewer"&&Mathf.Abs(Input.mouseScrollDelta.y)>.01f)Zoom(zoom*Mathf.Pow(1.2f,Input.mouseScrollDelta.y),cursor);
+        if((bare||route=="Viewer")&&Mathf.Abs(Input.mouseScrollDelta.y)>.01f)Zoom(zoom*Mathf.Pow(1.2f,Input.mouseScrollDelta.y),cursor);
         if(Input.GetMouseButtonDown(0))Press(cursor);
         if(Input.GetMouseButton(0)&&held)Drag(cursor);
         if(Input.GetMouseButtonUp(0))Release(cursor);
     }
     void CancelTouch(){springDown=-1;held=dragged=false;pulseAt=-10;pressed=null;pressedTile=-1;if(peeking){peeking=false;dirty=true;}}
+    void Soundtrack(){
+        if(!music||!music.clip)return;
+        bool silent=save.musicOff||videoFlow.Busy;
+        if(!silent&&!music.isPlaying){music.UnPause();if(!music.isPlaying)music.Play();}
+        float level=silent?0:voice.isPlaying?.046f:route=="Table"?.139f:.178f;
+        music.volume=Mathf.MoveTowards(music.volume,level,Time.unscaledDeltaTime*(level<music.volume?1.35f:.32f));
+        if(silent&&music.volume<=0&&music.isPlaying)music.Pause();
+    }
     void Update(){
+        Soundtrack();
         UndoSprings();
         bool resized=LayoutChanged;
         if(resized)Resize();
@@ -237,6 +260,7 @@ public partial class BloomGame : MonoBehaviour {
         }
         if(!resized&&!endedSpell&&(!waiting||videoFlow.Busy)&&qa==null)ReadInput();
         if(LayoutChanged)Resize();
+        if(bare&&replyEnd>0&&Time.unscaledTime>replyEnd){replyEnd=0;dirty=true;}
         if(responseUntil>0&&Time.unscaledTime>responseUntil){responseUntil=0;dirty=true;}
         if(!string.IsNullOrEmpty(notice)&&Time.unscaledTime>noticeEnd){notice="";dirty=true;}
         if(dirty){
@@ -244,7 +268,8 @@ public partial class BloomGame : MonoBehaviour {
 
 
             StartDraw();focusId=null;
-            switch(route){
+            if(bare)DrawPicture();
+            else switch(route){
                 case "Map": DrawMap();break;
                 case "Guide": DrawGuide();break;
                 case "Table": DrawTable();break;

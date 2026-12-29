@@ -35,31 +35,32 @@ public partial class BloomGame {
     }
     void Settings(){
         if(settingsFromMap)DrawMap();else Title();
-        PearlMenu(3,L("设置","Settings"),456,Back);
+        PearlMenu(3,L("设置","Settings"),500,Back);
         float u=layout.Unit;
-        for(int i=0;i<4;i++){
+        for(int i=0;i<5;i++){
             int row=i;
-            float y=MenuY(249+51*i);
-            Pearl(i==0?24:i==1?15:i==2?26:18,Box(MenuX(68),y,33*u,33*u));
-            Txt(i==0?L("音效","Sound"):i==1?L("动效","Animation"):i==2?L("震动","Haptics"):L("语言","Language"),
+            float y=MenuY(226+50*i);
+            Pearl(i==0?24:i==1?25:i==2?15:i==3?26:18,Box(MenuX(68),y,33*u,33*u));
+            Txt(i==0?L("音效","Sound"):i==1?L("音乐","Music"):i==2?L("动效","Animation"):i==3?L("震动","Haptics"):L("语言","Language"),
                 Box(MenuX(150),y,114*u,29*u),16*u,PearlInk,false,TextAnchor.MiddleLeft);
-            if(i<3){
-                bool on=i==0?save.sound:i==1?save.motion:!save.hapticsOff;
+            if(i<4){
+                bool on=i==0?save.sound:i==1?!save.musicOff:i==2?save.motion:!save.hapticsOff;
                 Fill(Box(MenuX(281.5f),y,55*u,29*u),on?PearlAccent:Color.Lerp(PearlFace,PearlInk,.24f),14.5f*u);
                 var knob=Box(MenuX(on?294.5f:268.5f),y,21*u,21*u);
                 Shadow(knob,10.5f*u,3*u,u,Col(0x512231,.18f));Fill(knob,White,10.5f*u);
             }else Txt(L("简体中文　›","English   ›"),Box(MenuX(255),y,108*u,28*u),16*u,PearlInk,false,TextAnchor.MiddleRight);
             Zone(Box(195,y,258*u,51*u),()=>{
                 if(row==0)save.sound=!save.sound;
-                else if(row==1)save.motion=!save.motion;
-                else if(row==2){save.hapticsOff=!save.hapticsOff;ComboHaptic();}
+                else if(row==1)save.musicOff=!save.musicOff;
+                else if(row==2)save.motion=!save.motion;
+                else if(row==3){save.hapticsOff=!save.hapticsOff;ComboHaptic();}
                 else save.chinese=!save.chinese;
                 Commit();dirty=true;
             },"setting-"+row);
         }
-        MenuButton(15,L("主题","Themes"),112.5f,464,()=>{previewTheme=-1;Go("Themes");});
-        MenuButton(23,L("隐私政策","Privacy Policy"),247.5f,464,()=>Go("Privacy"));
-        MenuButton(32,L("完成","Done"),180,535,Back,true);
+        MenuButton(15,L("主题","Themes"),112.5f,489,()=>{previewTheme=-1;Go("Themes");});
+        MenuButton(23,L("隐私政策","Privacy Policy"),247.5f,489,()=>Go("Privacy"));
+        MenuButton(32,L("完成","Done"),180,557,Back,true);
     }
     void Privacy(){
         Pic("pearlWash"+Theme,layout.screen);
@@ -76,12 +77,37 @@ public partial class BloomGame {
     }
     bool ValidId(int i,string id)=>!string.IsNullOrEmpty(id)&&LookIds(i).Contains(id)&&OwnPrint(i,id);
     string[] LookIds(int i)=>Group(i).Select(t=>t.id).Concat(data.people[i].styles.Select(s=>data.Art(i,s))).ToArray();
-    string[] Filtered(int i)=>LookIds(i).Where(id=>OwnPrint(i,id)&&(!save.favoritesOnly||save.favorites.Contains(id))).ToArray();
+    // Original, Lace and Silk are different cuts on each character.
+    // Match them to the same scale as the individual album photos.
+    static readonly int[,] Wardrobe={
+        {2,2,3},{3,2,2},{3,4,3},{2,3,3},{4,4,2},{2,2,3},{2,1,3},
+        {2,2,2},{2,2,3},{0,0,0},{3,2,2},{2,2,2},{3,2,4},{1,2,4},
+        {3,2,3},{3,3,4},{3,2,3},{3,2,3},{2,2,3},{4,2,3},{3,2,4},
+        {2,2,3},{4,2,3},{3,2,3},{2,2,3},{3,2,3},{3,2,3}
+    };
+    Dictionary<string,int> printRanks;
+    void IndexPrints(){
+        printRanks=portraits.ToDictionary(p=>p.id,p=>p.rank);
+        for(int i=0;i<data.people.Length;i++){
+            printRanks["hero"+i]=Wardrobe[i,0];
+            printRanks["lace"+i]=Wardrobe[i,1];
+            printRanks["silk"+i]=Wardrobe[i,2];
+        }
+        printRanks["look0"]=1;printRanks["look1"]=2;
+        printRanks["gala0"]=2;printRanks["gala1"]=2;printRanks["gala11"]=3;
+    }
+    int PrintRank(string id)=>printRanks[id];
+    string[] Filtered(int i){
+        var ids=LookIds(i).Where(id=>OwnPrint(i,id)&&(!save.favoritesOnly||save.favorites.Contains(id)));
+        return i==9?ids.ToArray():ids.OrderBy(PrintRank).ToArray();
+    }
     int[] Characters()=>Enumerable.Range(0,data.people.Length).Where(i=>!save.favoritesOnly||Filtered(i).Length>0).ToArray();
     string Preview(string id)=>portraits.Any(t=>t.id==id)?"Thumbs/"+id:id;
     string PickCover(int i){
         var items=Filtered(i);
-        return items.Contains(Preferred(i))?Preferred(i):items.FirstOrDefault()??data.Art(i,0);
+        if(items.Contains(Preferred(i)))return Preferred(i);
+        var original=data.Art(i,0);
+        return items.Contains(original)?original:items.FirstOrDefault()??original;
     }
     void PersonAt(int i){
         var chars=Characters();
@@ -170,7 +196,7 @@ public partial class BloomGame {
             int row=n/cols;int rowItems=Math.Min(cols,ids.Length-row*cols);
             var r=Box(195+(n%cols-(rowItems-1)*.5f)*(w+13),424+(row-(rows-1)*.5f)*(h+12),w,h);
             SmallCard(i,id,r,LookLabel(i,id),PickCover(i)==id,n);
-            string current=id;Zone(Grow(r,3),()=>Show(current),id);n++;
+            string current=id;Zone(Grow(r,3),()=>{Show(current);OpenPicture(i,current);},id);n++;
         }
         if(pages>1)Pager(()=>{lookPage=(lookPage+pages-1)%pages;dirty=true;},()=>{lookPage=(lookPage+1)%pages;dirty=true;},(lookPage+1)+" / "+pages+"  ·  "+inventory.Length+L(" 张"," prints"));
         else Pager(()=>Turn(-1),()=>Turn(1),ids.Length+L(" 张立绘"," portraits"));

@@ -24,6 +24,7 @@ public partial class BloomGame {
         Show(list[(ix+d+list.Length)%list.Length]);
     }
     void Zoom(float amount,Vector2 at){
+        if(!bare&&route=="Viewer")OpenPicture(save.person,save.portraitId);
         float prev=zoom;zoom=Mathf.Clamp(amount,1,5);
         var offset=at-new Vector2(195,422);
         pan=zoom<=1?Vector2.zero:offset-(offset-pan)*(zoom/prev);
@@ -63,12 +64,11 @@ public partial class BloomGame {
     void Viewer(){
         int i=save.person;string id=save.portraitId;
         var p=Current;var ids=Filtered(i);
-        bool expand=zoom>1||bare;
-        Backdrop("vale",expand?.91f:.68f);
+        Backdrop("vale",.68f);
         if(p!=null)Load(p);
         var key=Preview(id);var tex=Art(key);
         float ratio=p!=null?p.width/(float)p.height:tex.width/(float)tex.height;
-        if(!expand){
+        {
             Sparkles(29);
             var size=Box(195,336,317,507);
             Pic(null,Grow(size,7.5f),Col(0x81cace,.55f),38,true);
@@ -85,20 +85,20 @@ public partial class BloomGame {
                 frame.rectTransform.anchoredPosition=new Vector2(195,-336)+gaze*.45f;
             });
         }
-        var rect=Fit(expand?layout.safe:Box(195,338,304,p!=null?457:442),ratio);
+        var rect=Fit(Box(195,338,304,p!=null?457:442),ratio);
         viewSize=rect.size;LimitPan();
         var im=Pic(key,rect);
-        if(p==null&&!expand)AnimateOriginal(im,i,data.people[i].styles.First(s=>data.Art(i,s)==id));
+        if(p==null)AnimateOriginal(im,i,data.people[i].styles.First(s=>data.Art(i,s)==id));
         RawImage sharp=null;
         if(p!=null&&fullRes&&fullRes.name==p.id){
             sharp=Pic(null,rect);sharp.texture=fullRes;
         }
         void Place(RawImage a,float alpha,float elapsed,float t){
-            float entry=expand||!save.motion?1:Mathf.SmoothStep(0,1,Mathf.Min(1,elapsed/.34f));
+            float entry=!save.motion?1:Mathf.SmoothStep(0,1,Mathf.Min(1,elapsed/.34f));
             var tr=a.rectTransform;
-            var motion=expand?new Vector2(pan.x,-pan.y):new Vector2(gaze.x*4+direction*23*(1-entry),-gaze.y*2+(save.motion?Mathf.Sin(t*1.52f)*2.4f:0));
+            var motion=new Vector2(gaze.x*4+direction*23*(1-entry),-gaze.y*2+(save.motion?Mathf.Sin(t*1.52f)*2.4f:0));
             tr.anchoredPosition=new Vector2(rect.center.x,-rect.center.y)+motion;
-            tr.localScale=Vector3.one*(expand?zoom:1);
+            tr.localScale=Vector3.one;
             a.color=Fade(White,alpha*entry);
         }
         anim.Add(t=>{
@@ -106,12 +106,7 @@ public partial class BloomGame {
             Place(im,1-fade,t-since,t);
             if(sharp!=null)Place(sharp,fade,t-since,t);
         });
-        if(expand){
-            Zone(layout.safe,()=>{bare=false;Zoom(1,Vector2.zero);dirty=true;},"fit");
-            if(zoom>1)Btn("1×",layout.Right-55,layout.buttons,70,()=>{bare=false;Zoom(1,Vector2.zero);dirty=true;},false,41);
-            return;
-        }
-        Zone(Box(195,338,348,511),()=>{bare=true;dirty=true;},"enlarge");
+        Zone(Box(195,338,348,511),()=>OpenPicture(i,id),"enlarge");
         Medallion("book",36,42,Back,44);
         Label(LookLabel(i,id),39,19,Gold);
         Btn(save.favorites.Contains(id)?"♥":"♡",351,42,51,Favorite,save.favorites.Contains(id),43);
