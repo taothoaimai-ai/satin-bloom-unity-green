@@ -32,11 +32,15 @@ Android 应用标识为 `studio.bloomshift.satinunity`。工程不含签名私�
 
 | 海盐贝母首页 | 关卡 | 连续推理 | 满槽提示 |
 |---|---|---|---|
-| ![弧形选关](Preview/map-color.png) | ![一体底托](Preview/deal.png) | ![推理奖励](Preview/chain.png) | ![乌云](Preview/rescue-offer.png) |
+| ![弧形选关](Preview/map-color.png) | ![四格暂存与扩槽](Preview/deal.png) | ![推理奖励](Preview/chain.png) | ![乌云](Preview/rescue-offer.png) |
 
 | 图鉴预览 | 首次获得 | 留影卡 | 扩槽 |
 |---|---|---|---|
 | ![压花书签](Preview/album-locked.png) | ![谢幕花束](Preview/win.png) | ![月白留影](Preview/moon.png) | ![六格](Preview/six.png) |
+
+| 选择角色 | 同角色叠卡 | 滑动换卡 | 本局扩到五格 |
+|---|---|---|---|
+| ![角色画册](Preview/characters.png) | ![同一角色的卡牌](Preview/deck.png) | ![滑动中](Preview/deck-drag.png) | ![继续扩槽](Preview/expand-rack.png) |
 
 画面来自绿色版 Unity 独立播放器。涉及视频的截图使用模拟回调，正式版未接广告网络。
 
