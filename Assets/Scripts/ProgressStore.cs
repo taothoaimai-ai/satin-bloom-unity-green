@@ -12,9 +12,10 @@ using UnityEngine;
 
 namespace SatinBloom {
 [Serializable] public class Profile {
-    public int theme,themeFlags;
+    public int theme,themeFlags,luinVisits;
     public int schema=1,cleared,partner=-1,tickets,lastClaim,streak,dailyWon,giftDay,adDay,rewards,refills,tailorDay,choiceDay,chapters,visits,opens;
     public long lastSeen,lastAd,lastOpen;
+    public bool hapticsOff;
     public bool sound=true,ads=true,motion=true,auto=true,dim=true,intro,seenPair,adChest,chinese;
     public int[] stars=new int[288],retries=new int[288],shards=new int[27],wearing=new int[27],scenes=new int[27];
     public bool[] bought=new bool[27],sky=new bool[27],fresh=new bool[27];

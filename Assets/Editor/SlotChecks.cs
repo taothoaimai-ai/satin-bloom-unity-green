@@ -32,7 +32,7 @@ public static class SlotChecks {
             Check(f.MapProgress.xMin>f.MapButton(false,0).xMax&&f.MapProgress.xMax<f.MapButton(true,0).xMin);
             Check(f.LessonHeight*1.04f*.523f+(f.LessonTop-f.Top)*.008f<(f.LessonTop-f.Top)*.5f);
             Check(f.LessonPitch*.95f>48&&f.LessonTop+61+2.12f*f.LessonPitch<f.Bottom-96);
-            Check(f.SpellButton.xMin>f.Left&&f.SpellButton.xMax<78&&f.SpellButton.yMin>f.board.yMax);
+            Check(f.SpellButton.xMin>f.Left&&f.SpellButton.xMax<195-80*f.Unit&&f.SpellButton.yMin>f.board.yMax);
             Check(f.NameZone.yMin>f.Top+65&&f.TrayZone.yMax<f.buttons-32&&f.buttons+32<f.Bottom);
             Check(f.X(17)>f.Left&&f.X(343)<f.Right&&f.Y(23)>f.Top&&f.Y(731)<f.Bottom);
             Check(f.BarY+37*f.Unit<f.Bottom&&f.Y(595.5f)+23*f.Unit<f.BarY-37*f.Unit);

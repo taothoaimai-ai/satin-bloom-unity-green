@@ -35,28 +35,46 @@ public partial class BloomGame {
     float responseUntil,voiceReady;
     string response;
     // The voiced portion is verbatim from each character's localized script.
-    // The prompt before it describes a successful deduction, not a speed test.
     static readonly int[] Cheers={0,1,1,2,2,1,2,2,0,2,2,2,1,2,2,2,2,2,2,0,0,2,2,2,1,1,1};
-    void Encourage(SlotFrame s){
+    void Encourage(){
         int who=Hero,n=Cheers[who];
         string lineText=data.people[who].lines[2*n+(save.chinese?0:1)];
-        bool quick=s.quick>=3;
-        string praise=who==9?L("推理得真棒！","Clever play!"):
-            quick?L("再靠近我一点嘛。","Come closer."):
-            L("你懂我的心思。","You read my mind.");
-        response=L("连续推理正确 ×","Clever matches ×")+s.reasoning+"\n"+praise+"  "+lineText;
+        response=lineText;
+        ComboHaptic();
         responseUntil=Time.unscaledTime+2.65f;
         if(save.sound&&!voice.isPlaying&&Time.unscaledTime>=voiceReady){
             var clip=Resources.Load<AudioClip>("Voices/v"+who+"_"+n);
             if(clip){voice.clip=clip;voice.Play();voiceReady=Time.unscaledTime+Mathf.Max(2.5f,clip.length+.4f);}
         }
     }
+    int hapticEvents;
+    void ComboHaptic(){
+        if(save.hapticsOff)return;
+        hapticEvents++;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // Short system key-tap feedback respects the device haptics switch.
+        try{
+            using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer")){
+                var activity=player.GetStatic<AndroidJavaObject>("currentActivity");
+                if(activity==null)return;
+                activity.Call("runOnUiThread",new AndroidJavaRunnable(()=>{
+                    try{
+                        using(var window=activity.Call<AndroidJavaObject>("getWindow"))
+                        using(var view=window.Call<AndroidJavaObject>("getDecorView"))
+                            view.Call<bool>("performHapticFeedback",3);
+                    }catch(AndroidJavaException){}finally{activity.Dispose();}
+                }));
+            }
+        }catch(AndroidJavaException){}
+#endif
+    }
     void Settle(int pairs,bool manual=false){
         targetDevelop=RevealFor(play);
         if(pairs>0){
             var s=play.board;beat=.016f;
             s.combo=(Time.unscaledTime-lastCombo<4.6f?s.combo:0)+pairs;
-            if(manual&&s.MatchFeedback(Time.unscaledTime-lastCombo<=2.35f,pairs,ref play.praised))Encourage(s);
+            if(manual&&s.MatchFeedback(Time.unscaledTime-lastCombo<=2.35f,pairs,ref play.praised))Encourage();
+            else if(manual&&s.quick>=2)ComboHaptic();
             lastCombo=manual?Time.unscaledTime:-10;s.best=Math.Max(s.combo,s.best);
             Tone(new[]{523,587,659,784,880,1047}[Math.Min(5,s.combo-1)],.18f,.017f);
         }else if(play.board.tray.Count>=2)play.board.combo=0;
@@ -90,16 +108,26 @@ public partial class BloomGame {
     IEnumerator FlyArtwork(int face,Rect from,Rect to){
         if(!save.motion)yield break;
         int revision=layoutRevision;
-        var ghost=Pic("porcelain",from);
+        bool boardFly=route=="Table";
+        var ghost=boardFly?Plate("tile",from):Pic("porcelain",from);
         var symbol=Pic("tile"+face,Fit(Grow(from,-from.width*.06f),1));
+        if(boardFly)ghost.material=symbol.material=TilePaint(false);
         float arc=Mathf.Clamp(from.width*.4f,12,30);
         yield return Ease(TileMotion.Flight,t=>{
             float f=TileMotion.Travel(t);
             var p=Vector2.Lerp(from.center,to.center,f);var size=Vector2.Lerp(from.size,to.size,f);
             p.y-=arc*TileMotion.Lift(t);
             size*=TileMotion.Scale(t);
-            ghost.rectTransform.anchoredPosition=symbol.rectTransform.anchoredPosition=new Vector2(p.x,-p.y);
-            ghost.rectTransform.sizeDelta=size;symbol.rectTransform.sizeDelta=Vector2.one*size.x*.88f;
+            ghost.rectTransform.anchoredPosition=new Vector2(p.x,-p.y);
+            if(boardFly){
+                float w=size.x*1.12f,h=size.y*1.145f;
+                ghost.rectTransform.sizeDelta=new Vector2(w,h);
+                symbol.rectTransform.anchoredPosition=new Vector2(p.x,-p.y+.04f*h);
+                symbol.rectTransform.sizeDelta=Vector2.one*Mathf.Min(w*.74f,h*.64f);
+            }else{
+                symbol.rectTransform.anchoredPosition=ghost.rectTransform.anchoredPosition;
+                ghost.rectTransform.sizeDelta=size;symbol.rectTransform.sizeDelta=Vector2.one*size.x*.88f;
+            }
         });
         if(revision==layoutRevision)ghost.color=symbol.color=Color.clear;
     }
@@ -126,10 +154,11 @@ public partial class BloomGame {
                 if(save.motion){
                     int start=usedImages;
                     Stone(id,Slot(k),false);Stone(id,Slot(target),false);
-                    var pair=images.Skip(start).Take(4).ToArray();
+                    var pair=images.Skip(start).Take(4).Select(i=>i.rectTransform).ToArray();
+                    var centers=pair.Select(rt=>rt.anchoredPosition).ToArray();
                     yield return Ease(.082f,t=>{
                         float d=t<.37f?-2*t/.37f:-2+(t-.37f)*7;
-                        for(int i=0;i<pair.Length;i++)pair[i].rectTransform.anchoredPosition=new Vector2(Slot(i<2?k:target).center.x+(i<2?-d:d),-at.y);
+                        for(int i=0;i<pair.Length;i++)pair[i].anchoredPosition=centers[i]+Vector2.right*(i<2?-d:d);
                     });
                 }
             }
@@ -145,7 +174,7 @@ public partial class BloomGame {
                 float u=.5f-.5f*Mathf.Cos(t*Mathf.PI);
                 foreach(var a in rotations){
                     var d=a.delta*(1-u)+new Vector2(-a.delta.y,a.delta.x)*(.24f*Mathf.Sin(Mathf.PI*u));
-                    for(int m=a.at;m<a.at+2&&m<elements.Length;m++)elements[m].r.rectTransform.anchoredPosition=elements[m].pos+new Vector2(d.x,-d.y);
+                    for(int m=a.at-1;m<a.at+2&&m<elements.Length;m++)elements[m].r.rectTransform.anchoredPosition=elements[m].pos+new Vector2(d.x,-d.y);
                 }
             });
         }

@@ -75,7 +75,7 @@ public partial class BloomGame : MonoBehaviour {
         Resources.UnloadAsset(raw);
         cache.Add(key,tex);return tex;
     }
-    void StartDraw(){usedImages=usedText=0;shown.Clear();taps.Clear();anim.Clear();dirty=false;}
+    void StartDraw(){frontImage=frontLabel=0;usedImages=usedText=0;shown.Clear();taps.Clear();anim.Clear();dirty=false;}
     void EndDraw(){
         for(int i=usedImages;i<images.Count;i++)if(images[i].gameObject.activeSelf)images[i].gameObject.SetActive(false);
         for(int i=usedText;i<labels.Count;i++)if(labels[i].gameObject.activeSelf)labels[i].gameObject.SetActive(false);

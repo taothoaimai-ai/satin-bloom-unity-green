@@ -1,9 +1,9 @@
 // [INPUT]: uGUI 顶点与材质纹理。
-// [OUTPUT]: 遮挡牌面。
+// [OUTPUT]: 牌面亚像素过滤及遮挡颜色。
 // [POS]: SatinBloom 界面着色器。
 // [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 Shader "SatinBloom/BlockedTile" {
- Properties { [PerRendererData] _MainTex("Garment",2D)="white"{} }
+ Properties { [PerRendererData] _MainTex("Garment",2D)="white"{} _Blocked("Blocked",Float)=0 }
  SubShader {
   Tags { "Queue"="Transparent" "RenderType"="Transparent" }
   Cull Off Lighting Off ZWrite Off ZTest Always
@@ -14,12 +14,20 @@ Shader "SatinBloom/BlockedTile" {
    #pragma fragment frag
    #include "UnityCG.cginc"
    sampler2D _MainTex;
-   struct Out {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
-   Out vert(appdata_base v){Out o;o.pos=UnityObjectToClipPos(v.vertex);o.uv=v.texcoord.xy;return o;}
-   fixed4 frag(Out i):SV_Target{
-     fixed4 c=tex2D(_MainTex,i.uv);
-     c.rgb=.74*lerp(dot(c.rgb,float3(.213,.715,.072)).xxx,c.rgb,.68);
-     return c;
+   half _Blocked;
+   struct Out {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;fixed4 color:COLOR;};
+   Out vert(appdata_full v){Out o;o.pos=UnityObjectToClipPos(v.vertex);o.uv=v.texcoord.xy;o.color=v.color;return o;}
+   half4 premul(float2 uv){
+     half4 c=tex2D(_MainTex,uv);
+     return half4(c.rgb*c.a,c.a);
+   }
+   half4 frag(Out i):SV_Target{
+     // Filter coverage before multiplying by the fade of the moving tile.
+     float2 a=ddx(i.uv)*.29,b=ddy(i.uv)*.29;
+     half4 c=(premul(i.uv+a+b)+premul(i.uv+a-b)+premul(i.uv-a+b)+premul(i.uv-a-b))*.25;
+     c.rgb/=max(c.a,.0001);
+     c.rgb=lerp(c.rgb,dot(c.rgb,half3(.213,.715,.072)).xxx,.2*step(.9,_Blocked))*(1-.24*_Blocked);
+     return c*i.color;
    }
    ENDCG
   }

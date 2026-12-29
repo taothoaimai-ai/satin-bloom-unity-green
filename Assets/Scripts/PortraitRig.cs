@@ -91,7 +91,7 @@ public partial class BloomGame {
         art.material=cloth;
         var rect=art.rectTransform;
         float artTop=-rect.anchoredPosition.y-rect.sizeDelta.y/2;
-        cloth.SetVector("_Defocus",battle&&!peeking?new Vector4((layout.board.yMin-artTop-9)/rect.sizeDelta.y,136/rect.sizeDelta.y,0,0):Vector4.zero);
+        cloth.SetVector("_Defocus",battle&&!peeking?new Vector4((layout.board.yMin-artTop-9)/rect.sizeDelta.y,136/rect.sizeDelta.y,layout.Unit*scale,0):Vector4.zero);
         cloth.SetFloat("_Reveal",silhouette?0:battle?develop:2);
         anim.Add(t=>{
             if(!save.motion){

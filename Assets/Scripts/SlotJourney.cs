@@ -44,8 +44,8 @@ public partial class BloomGame {
         int style=cfg.style<0?save.wearing[who]:cfg.style;
         PrintFigure(data.Art(who,style),who,space,locked);
         Zone(space,()=>Gate(level));
-        float gap=Mathf.Min(104,(ht-350)/4);
-        float railMid=Mathf.Max(top+228+2*gap,middle+27);
+        float gap=Mathf.Min(104,(ht-366)/4);
+        float railMid=Mathf.Min(bottom-133-2*gap,Mathf.Max(top+254+2*gap,middle+51));
         Fill(Box(rail,railMid,2,gap*4),Col(0xe5f5ff,.4f),1);
         int first=Mathf.Clamp(level-2,chapter*24,chapter*24+19);
         for(int n=0;n<5;n++){
@@ -182,9 +182,10 @@ public partial class BloomGame {
         void Side(bool right,int row,int icon,Action click){
             var pt=layout.MapButton(right,row).center;PearlButton(icon,pt.x,pt.y,48*u,click);
         }
-        Side(false,0,0,()=>{if(save.CheckIn()){Commit();Notice(L("已签到","Daily gift collected"));}else Notice(L("今天已签到","Already collected today"));});
+        if(tryTheme<0)Side(false,0,0,()=>{if(save.CheckIn()){Commit();Notice(L("已签到","Daily gift collected"));}else Notice(L("今天已签到","Already collected today"));});
         Side(false,1,1,()=>Overlay("chapters"));Side(false,2,2,()=>Overlay("daily"));
         Side(true,0,3,()=>Go("Settings"));Side(true,1,4,()=>Overlay("help"));Side(true,2,5,OpenMap);
+        if(tryTheme>=0)return;
         float bar=layout.BarY;
         Fill(Box(195,bar,w-36*u,74*u),PearlGlass,26*u);
         float ax=layout.Left+53.5f*u;
@@ -213,32 +214,8 @@ public partial class BloomGame {
         if(spot==VideoPlacement.Rescue&&(!CurrentRun||play.TimedOut))return false;
         return videoFlow.Available(RewardedVideo,play,spot);
     }
-    VideoPlacement supply;
-    void CloseSupply(){Overlay(play.Lost?"lost":"");}
-    void OfferSupply(VideoPlacement spot){
-        if(moving||videoFlow.Busy||play.done)return;
-        if(!RewardFlow.Eligible(play,spot)){VideoNotice(L("现在无法使用","Unavailable right now"));return;}
-        supply=spot;Overlay("supply");
-    }
-    string SupplyName(VideoPlacement kind){
-        switch(kind){
-            case VideoPlacement.ExtraSlot:return L("本局暂存槽 +1","Extra slot +1");
-            case VideoPlacement.Shuffle:return L("洗牌 +","Shuffle +")+(1+play.bonusShuffles);
-            case VideoPlacement.Hint:return L("提示 +","Hint +")+(1+play.bonusHints);
-            default:return L("撤销 +","Undo +")+(1+play.bonusUndos);
-        }
-    }
-    void DrawSupply(){
-        DimBehind();
-        Panel(Box(195,422,343,310));
-        Pearl(supply==VideoPlacement.ExtraSlot?35:supply==VideoPlacement.Shuffle?6:supply==VideoPlacement.Hint?7:8,Box(195,323,65,65));
-        Label(SupplyName(supply),387,22,PearlInk);
-        Label(L("完整观看激励视频后，本局可用","Watch a full video for this round"),431,15,PearlInk);
-        if(!CanOffer(supply))Label(save.rewards>=8?L("今日次数已用完","Daily limit reached"):L("视频暂时不可用","Video unavailable"),466,14,PearlAccent);
-        Btn(L("取消","Cancel"),110,520,133,CloseSupply);
-        Btn(L("看视频领取","Watch video"),265,520,144,()=>Watch(supply),true);
-    }
     void Watch(VideoPlacement spot){
+        if(moving||videoFlow.Busy)return;
         if(!CanOffer(spot)||!videoFlow.Begin(RewardedVideo,play,spot)){
             VideoNotice(L("视频暂时不可用","Video unavailable."));return;
         }
@@ -256,13 +233,15 @@ public partial class BloomGame {
             if(spot==VideoPlacement.SkillRefill){
                 save.refills++;sheet="";Commit();Tone(784,.19f,.035f);
                 Notice(L("技能已恢复","Skill restored"));
+            }else if(spot==VideoPlacement.ExtendTime){
+                sheet="";notice="";Commit();Tone(880,.21f,.05f);
             }else if(spot==VideoPlacement.ExtraShards){
                 Commit();Tone(1047,.24f,.05f);
             }else if(spot==VideoPlacement.ExtraSlot||spot==VideoPlacement.Shuffle||spot==VideoPlacement.Hint||spot==VideoPlacement.Undo){
                 sheet=play.Lost?"lost":"";
                 if(spot==VideoPlacement.ExtraSlot){marks.Clear();selected=queued=-1;Positions();}
                 Commit();Tone(880,.21f,.05f);
-                VideoNotice(spot==VideoPlacement.ExtraSlot?L("暂存槽已增加","Slot added"):L("道具已到账，点击使用","Tool ready · tap to use"));
+                notice="";
             }else{
                 sheet="";marks.Clear();selected=queued=-1;
                 Settle(4);Positions();
@@ -299,51 +278,25 @@ public partial class BloomGame {
     void DrawSheet(){
         taps.Clear();
         if(sheet=="casting"){DrawSpell();return;}
-        if(sheet=="supply"){DrawSupply();return;}
         if(sheet=="companions"||sheet=="refill"){CompanionSheet();return;}
         if(sheet=="progress"){ProgressCard();return;}
         if(sheet=="daily"){DailySheet();return;}
         if(sheet=="chapters"){ChapterSheet();return;}
         if(sheet=="help"){HelpSheet();return;}
         if(sheet!="win"&&sheet!="lost"){PauseSheet();return;}
+        if(sheet=="lost"){LossSheet();return;}
         DimBehind();
         Rect box=Box(195,416,354,390);Panel(box);Zone(box,()=>{});
-        if(sheet=="win")Btn("×",344,box.y+26,34,OpenMap,false,34);
+        Btn("×",344,box.y+26,34,OpenMap,false,34);
         if(sheet=="win"){
-            Label(play.mode==5?"Daily Bloom":play.mode==0?data.people[Hero].name:"Puzzle cleared",264,22,PearlInk);
+            Label(play.mode==5?L("每日花开","Daily Bloom"):play.mode==0?data.people[Hero].name:L("挑战完成","Puzzle cleared"),264,22,PearlInk);
             Pic("paper"+Hero,Box(195,376,138,176),White,17);
             var art=Pic(data.Art(Hero,Look),Box(195,376,97,176));
             Float(art,2);
             Label(L("配对完成","All pairs cleared"),485,15,PearlInk);
-            Btn("Map",109,550,123,OpenMap);
-            Btn(L("继续闯关","Continue"),266,550,157,NextPuzzle,true);return;
+            Btn(L("地图","Map"),120,550,138,OpenMap,false,50);
+            Btn(L("继续闯关","Continue"),270,550,138,NextPuzzle,true,50);return;
         }
-        bool lost=sheet=="lost";
-        if(lost){
-            float width=Mathf.Min(414,layout.content.width+8);
-            var cloud=Pic("storm",Box(195,box.y+56,width,width/1.5f));
-            Float(cloud,2.3f,1.5f);
-            Btn("×",344,box.y+26,34,OpenMap,false,34);
-            bool full=play.capacity>0&&play.board.tray.Count>=play.capacity;
-            string reason=play.TimedOut?L("时间已到","Time’s up"):full?L("暂存已满","Tray full"):L("没有可用配对","No moves");
-            Fill(Box(195,271,210,68),Col(0x10283e,.73f),26);
-            Label(reason,258,22);Label(L("第 "+Number(play.level)+" 关","Level "+Number(play.level)),287,15,Gold);
-            if(CurrentRun&&play.losses>=2)Label(L("重试时自动换一副牌","Retry with a fresh board"),342,13);
-            bool canUndo=!play.TimedOut&&play.undo.Count>0;
-            bool rescue=CanOffer(VideoPlacement.Rescue);
-            bool expand=play.CanExpand;
-            if(expand&&rescue){
-                Btn(L("视频 · 消 4 对","Video · 4 pairs"),115,398,148,()=>Watch(VideoPlacement.Rescue),true);
-                Btn(L("视频 · 加一格","Video · +1 slot"),275,398,148,()=>OfferSupply(VideoPlacement.ExtraSlot),true);
-            }else if(expand)Btn(L("看视频 · 暂存槽 +1","Watch video · +1 slot"),195,398,245,()=>OfferSupply(VideoPlacement.ExtraSlot),true);
-            else if(rescue)Btn(L("看视频消除槽内 4 对","Video · Clear 4 pairs"),195,398,272,()=>Watch(VideoPlacement.Rescue),true);
-            if(canUndo){
-                Btn(play.freeUndos>0?L("撤销","Undo"):L("视频 · 撤销","Video · Undo"),116,457,147,()=>Tool(2));
-                Btn(L("重试","Retry"),273,457,143,Replay,!expand&&!rescue);
-            }else Btn(L("重试","Retry"),195,expand||rescue?457:398,212,Replay,true);
-        }
-        Btn(L("地图","Map"),118,526,130,OpenMap);
-        Btn(save.sound?L("声音 开","Sound on"):L("声音 关","Sound off"),269,526,147,()=>{save.sound=!save.sound;dirty=true;Commit();});
     }
 }
 }

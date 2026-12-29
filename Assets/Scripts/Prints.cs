@@ -68,7 +68,7 @@ public partial class BloomGame {
                 if(!gardenDepth)gardenDepth=new Material(Resources.Load<Shader>("LuinStage"));
                 gardenDepth.SetFloat("_Depth",(layout.board.yMin-area.y)/area.height);
                 float visible=cell.height*area.height/height;
-                gardenDepth.SetVector("_VisibleUV",new Vector4(cell.center.y+visible*.5f,visible,0,0));
+                gardenDepth.SetVector("_VisibleUV",new Vector4(cell.center.y+visible*.5f,visible,layout.Unit*scale,0));
                 gardenDepth.SetFloat("_Blur",0);
                 skyLayer.material=gardenDepth;
             }
@@ -101,6 +101,61 @@ public partial class BloomGame {
             Float(image,2.1f,1.12f);
         }
     }
+    Material foldArt,sweepArt,reverseArt;
+    SlotGame lastWin;
+    string turnedId;
+    float turnStart;
+    void InitCardArt(){
+        if(foldArt)return;
+        foldArt=new Material(Resources.Load<Shader>("CardDetails"));
+        sweepArt=new Material(foldArt);sweepArt.SetFloat("_Style",1);
+        reverseArt=new Material(foldArt);reverseArt.SetFloat("_Style",2);
+    }
+    void FoldedReward(bool debut){
+        float u=layout.Unit;
+        float x=layout.Right-67*u,y=layout.Top;
+        var tab=Box(x,y+53*u,105*u,106*u);
+        var baseInk=debut?Col(0x8b384f):Col(0x275b73);
+        Pic(null,tab,baseInk).material=foldArt;
+        Txt(debut?L("初次相遇","First Meeting"):L("新卡片","New Card"),
+            Box(x,y+31*u,98*u,31*u),15*u,White);
+        Pearl(13,Box(x-17*u,y+61*u,27*u,27*u));
+        Txt(play.doubled?"+6":"+3",Box(x+16*u,y+61*u,35*u,29*u),18*u,Cream);
+    }
+    void CardTurn(Rect rect,int first,string id){
+        if(!save.motion||!play.firstClear)return;
+        if(lastWin!=play||id!=turnedId){
+            lastWin=play;turnedId=id;turnStart=Time.unscaledTime;
+        }
+        if(Time.unscaledTime-turnStart>1.02f)return;
+        int end=usedImages;
+        var back=Pic(null,rect,PearlAccent);back.material=reverseArt;
+        var emblem=Pearl(15,Box(195,rect.center.y,rect.width*.44f,rect.width*.44f));
+        var shine=Pic(null,rect);shine.material=sweepArt;
+        var layers=images.Skip(first).Take(end-first).ToArray();
+        float started=turnStart;
+        anim.Add(t=>{
+            float dt=t-started;
+            float phase=Mathf.SmoothStep(0,1,dt/.61f);
+            bool faceUp=phase>=.5f;
+            // Rotate both faces around the same vertical axis. Art, frame
+            // and glint share a pivot, so the cloth mesh keeps animating.
+            float angle=180*(faceUp?phase-1:phase);
+            var spin=Quaternion.Euler(0,angle,0);
+            float lift=Mathf.Sin(Mathf.PI*Mathf.Clamp01(dt/.67f));
+            float k=1-.16f*(1-phase)+.06f*lift;
+            foreach(var layer in layers){
+                layer.rectTransform.localRotation=spin;
+                layer.rectTransform.localScale=faceUp?Vector3.one*k:Vector3.zero;
+            }
+            back.rectTransform.localRotation=emblem.rectTransform.localRotation=spin;
+            back.rectTransform.localScale=emblem.rectTransform.localScale=faceUp?Vector3.zero:Vector3.one*k;
+            shine.rectTransform.localRotation=spin;
+            shine.rectTransform.localScale=Vector3.one*k;
+            shine.color=Fade(White,faceUp?1-Mathf.SmoothStep(0,1,(dt-.78f)/.22f):0);
+            sweepArt.SetFloat("_Sweep",Mathf.Lerp(-.26f,1.82f,Mathf.Clamp01((dt-.33f)/.64f)));
+        });
+    }
     float PrintButtonY=>Mathf.Min(725-layout.RewardLift,layout.Bottom-48);
     void DrawPortraitCard(bool reward){
         taps.Clear();
@@ -116,30 +171,34 @@ public partial class BloomGame {
         var person=data.people[who];
         float top=layout.Top,bottom=layout.Bottom;
         float action=PrintButtonY;
-        float gift=action-55;
-        float stageTop=top+(debut?108:70),stageBottom=gift-(moon?72:28);
+        float gift=action-55,u=layout.Unit;
+        bool offer=reward&&play.firstClear&&CanOffer(VideoPlacement.ExtraShards);
+        float available=action-(offer?90:42)*u;
+        float stageTop=top+(reward?82*u:70),stageBottom=reward?available-(moon?55*u:0):gift-28;
         float height=stageBottom-stageTop;
         var rect=Box(195,(stageTop+stageBottom)*.5f,Mathf.Min(layout.content.width-56,height*.69f),height);
+        if(reward)InitCardArt();
         if(moon){
-            Fill(layout.screen,Col(0xfffaf0));
             Pic("moonWash",layout.screen);
-            bool fresh=play.firstClear&&unlockedAfter.TryGetValue(id,out int at)&&at==level;
-            Label(fresh?L("新留影","New portrait"):L("留影","Portrait"),top+34,17,Ink);
+            int first=usedImages;
+            Shadow(rect,25,20,10,Col(0x2a3a54,.16f));
             Pic(null,Grow(rect,7),Col(0x8fabc4,.23f),21,true);
             Pic(null,Grow(rect,5),White,20,true);
             Pic("paper"+who,rect,White,18,true);
             Pic("arch",Grow(rect,6),Fade(White,.75f));
             PrintFigure(id,who,Grow(rect,-9),false);
-            Label(person.name,stageBottom+35,31,Ink);
+            CardTurn(rect,first,id);
+            Label(person.name,stageBottom+30*u,29*u,Ink);
         }else{
             Garden(who);
             Pic("dusk",layout.screen);
             Sparkles(16);
             if(debut){
-                Label(L("初次相遇","New companion"),top+27,14,Gold);
-                Txt(person.name,Box(195,top+70,350,62),44,Cream).fontStyle=FontStyle.BoldAndItalic;
+                Txt(person.name,Box(195-32*u,top+43*u,197*u,60*u),38*u,Cream).fontStyle=FontStyle.BoldAndItalic;
             }else Label(person.name,top+36,29);
+            int first=usedImages;
             PrintFigure(id,who,Box(195,rect.center.y,layout.content.width-28,rect.height),!reward&&level>=save.cleared);
+            if(reward)CardTurn(rect,first,id);
         }
         if(!reward){
             PearlButton(31,layout.Right-36,top+36,46,()=>Overlay(""));
@@ -151,19 +210,26 @@ public partial class BloomGame {
         if(count>1){
             Btn("‹",layout.Left+33,rect.center.y,46,()=>{printIndex=(printIndex+count-1)%count;dirty=true;});
             Btn("›",layout.Right-33,rect.center.y,46,()=>{printIndex=(printIndex+1)%count;dirty=true;});
-            Txt((printIndex+1)+" / "+count,Box(layout.Right-52,top+34,78,23),14,Ink);
+            Txt((printIndex+1)+" / "+count,Box(layout.Left+52,top+34,78,23),14,moon?Ink:Cream);
         }
-        bool offer=play.firstClear&&CanOffer(VideoPlacement.ExtraShards);
-        var ink=moon?Ink:Cream;
-        if(play.firstClear){
-            float sx=offer?74:195;
-            Pearl(13,Box(sx-22,gift,29,29));
-            Txt(play.doubled?"+6":"+3",Box(sx+13,gift,45,29),17,ink);
-            if(offer)Btn(L("看视频再领 3 碎片","Watch video · +3 shards"),235,gift,208,()=>Watch(VideoPlacement.ExtraShards),true,38);
-        }else Label(new string('★',Math.Max(1,save.stars[level])),gift,17,ink);
-        Btn(L("地图","Map"),119,action,111,OpenMap);
-        Btn(level==287?L("返回地图","Return"):L("下一关","Next"),252,action,138,NextPuzzle,true,48);
-        if(play.dailyBonus)Label(L("每日首胜  +3 碎片","Daily Bloom  +3 shards"),action+37,12,ink);
+        if(play.firstClear)FoldedReward(debut&&printIndex==0);
+        else Label(new string('★',Math.Max(1,save.stars[level])),top+40*u,18,PearlAccent);
+        if(offer){
+            float y=action-57*u;
+            var b=Box(195,y,132*u,43*u);
+            SoftControl(b,20*u,PearlFace);
+            Pearl(34,Box(195-38*u,y,28*u,28*u));
+            Pearl(13,Box(195-3*u,y,24*u,24*u));
+            Txt("+3",Box(195+32*u,y,46*u,29*u),17*u,PearlInk);
+            Zone(Grow(b,3*u),()=>Watch(VideoPlacement.ExtraShards),"extra-shards");
+        }
+        Btn(L("地图","Map"),195-75*u,action,138*u,OpenMap,false,50*u);
+        Btn(level==287?L("返回地图","Return"):L("下一关","Next Level"),195+75*u,action,138*u,NextPuzzle,true,50*u);
+        if(play.dailyBonus&&action+53*u<bottom){
+            Txt(L("每日首胜","Daily Win"),Box(195-28*u,action+45*u,96*u,26*u),13*u,moon?Ink:Cream);
+            Pearl(13,Box(195+27*u,action+45*u,19*u,19*u));
+            Txt("+3",Box(195+53*u,action+45*u,33*u,24*u),14*u,moon?Ink:Cream);
+        }
     }
 }
 }

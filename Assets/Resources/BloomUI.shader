@@ -49,7 +49,8 @@ Shader "SatinBloom/Illustration" {
         if(_Shape.z>.5&&pt.y>0)r=min(halfSize.x,.5);
         float2 d=abs(pt)-halfSize+r;
         float dist=length(max(d,0))+min(max(d.x,d.y),0)-r;
-        float a=1-smoothstep(-max(.0009,fwidth(dist)),.0001,dist);
+        float aa=max(.00025,fwidth(dist));
+        float a=1-smoothstep(-1.05*aa,.28*aa,dist);
         // The round mask uses local UVs even when sampling part of a portrait.
         fixed4 c=tex2D(_MainTex,_Crop.xy+uv*_Crop.zw)*i.color;
         if(_Paint.x>0){

@@ -13,8 +13,9 @@ public partial class BloomGame {
     // Only used by the isolated -bloomQa player. No test provider ships on Android.
     sealed class InspectVideo : IRewardedVideo {
         public Action<VideoResult> result;
+        public VideoPlacement last;
         public bool Ready(VideoPlacement spot)=>true;
-        public void Show(VideoPlacement spot,Action<VideoResult> finished)=>result=finished;
+        public void Show(VideoPlacement spot,Action<VideoResult> finished){last=spot;result=finished;}
     }
 #endif
     IEnumerator InspectSlots(){
@@ -47,6 +48,24 @@ public partial class BloomGame {
             }
             for(int j=0;j<play.capacity;j++)
                 Verify(layout.TrayZone.Contains(Slot(j).center)&&layout.safe.Contains(Slot(j).max),"tray safe");
+        }
+        void CheckAllTiles(){
+            var original=play;
+            int checkedTiles=0;
+            for(int b=0;b<120;b++){
+                for(int turn=0;turn<2;turn++){
+                    play=new SlotGame{index=b,capacity=4};
+                    play.Reset(book);play.board.turned=turn==1;Positions();CheckTable();
+                    foreach(int id in play.puzzle.path){
+                        int hit=Hit(cells[id].center);
+                        Verify(hit==id,"tile center "+b+" "+id+" got "+hit);
+                        play.board.present[id]=false;
+                        checkedTiles++;
+                    }
+                }
+            }
+            play=original;Positions();
+            Debug.Log("HIT PASS "+checkedTiles+" tiles, 120 layouts, normal and rotated");
         }
         void SwipeMap(float distance){
             var p=Pointer(new Vector2(195,422));var end=Pointer(p+Vector2.up*distance);
@@ -114,11 +133,14 @@ public partial class BloomGame {
         Verify(GuideStep==5&&route=="Guide"&&FirstVisit,"wait for player");
         Tap(195,layout.Bottom-42);yield return Wait(.24f);
         Verify(route=="Table"&&play.level==0&&save.intro&&save.lesson==null&&marks.Count==0,"guide finish");
+        CheckAllTiles();
         var firstDeal=journey.main;
         OpenMap();yield return Wait(.15f);
         Tap(layout.Right-40,layout.MapRow(1));yield return Wait(.14f);
         Tap(MenuX(116),MenuY(520.5f));yield return Wait(.15f);
-        Verify(route=="Guide"&&!FirstVisit,"replay guide");
+        Verify(route=="Guide"&&!FirstVisit&&save.luinVisits==1,"replay guide");
+        string greeting=WelcomeLine();yield return Wait(.92f);
+        Verify(labels.Take(usedText).Any(l=>l.text==greeting),"greeting shown");Shot("welcome");
         var startTile=Pointer(samples[0].center);var matchTile=Pointer(samples[7].center);
         Press(startTile);Drag(matchTile);Release(matchTile);yield return Wait(.86f);
         Verify(GuideStep==1&&!moving&&save.lesson.tray.Count==0,"guide swipe");
@@ -130,6 +152,9 @@ public partial class BloomGame {
         save.motion=true;
         Tap(layout.Right-48,layout.Top+31);yield return Wait(.13f);
         Verify(route=="Map"&&journey.main==firstDeal&&save.lesson==null,"skip replay");
+        RevisitLuin();yield return Wait(.25f);
+        Verify(WelcomeLine()!=greeting&&save.luinVisits==2,"varied replay");
+        Tap(layout.Right-48,layout.Top+31);yield return Wait(.14f);
         Debug.Log("LUIN PLAYER PASS camera, pose, save, tutorial, finish, replay, drag, swipe and reduced motion");
         yield return Wait(.6f);Verify(route=="Map","map");Shot("map");
         Tap(layout.Right-40,layout.MapRow(1));yield return Wait(.14f);Verify(sheet=="help"&&veil.shader.isSupported,"help");Shot("help");
@@ -152,11 +177,16 @@ public partial class BloomGame {
         Tap(layout.Right-40,layout.MapRow(0));yield return Wait(.11f);
         Verify(route=="Settings","map settings");Shot("map-settings");
         bool originalMotion=save.motion;
-        Tap(MenuX(276),MenuY(353.5f));yield return Wait(.15f);
+        Tap(MenuX(276),MenuY(300));yield return Wait(.15f);
         Verify(save.motion!=originalMotion,"settings animation switch");
-        Tap(MenuX(276),MenuY(353.5f));yield return Wait(.15f);
+        Tap(MenuX(276),MenuY(300));yield return Wait(.15f);
         Verify(save.motion==originalMotion,"restore animation switch");
-        Tap(195,MenuY(502.5f));yield return Wait(.14f);
+        int signals=hapticEvents;
+        Tap(MenuX(276),MenuY(351));yield return Wait(.12f);
+        Verify(save.hapticsOff&&hapticEvents==signals,"disable haptics");
+        Tap(MenuX(276),MenuY(351));yield return Wait(.12f);
+        Verify(!save.hapticsOff&&hapticEvents==signals+1,"enable haptics");
+        Tap(195,MenuY(535));yield return Wait(.14f);
         Verify(route=="Map"&&Mathf.Abs(scroll-riverScroll)<.1f,"return from settings");
         Tap(layout.Right-40,layout.MapRow(2));yield return Wait(.15f);
         Verify(Mathf.Abs(scroll-homeScroll)<.1f&&sheet=="","compass recenter");
@@ -189,13 +219,13 @@ public partial class BloomGame {
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR
         var video=new InspectVideo();
         IEnumerator Claim(float x,float y,VideoPlacement spot){
-            Tap(x,y);yield return Wait(.18f);Verify(sheet=="supply"&&supply==spot&&!videoFlow.Busy,"confirm reward "+spot);
-            Tap(265,520);yield return Wait(.11f);Verify(videoFlow.Busy,"pending "+spot);
+            Tap(x,y);yield return Wait(.12f);
+            Verify(videoFlow.Busy&&video.last==spot,"direct video "+spot);
             video.result(VideoResult.Earned);video.result(VideoResult.Earned);yield return Wait(.16f);
             Verify(!videoFlow.Busy,"reward "+spot);
         }
-        Tap(layout.X(290.67f),layout.ToolY);yield return Wait(.14f);Verify(sheet=="supply","undo offer");
-        Tap(265,520);yield return Wait(.14f);Verify(!videoFlow.Busy&&play.freeUndos==0,"no platform no grant");Back();yield return Wait(.15f);
+        Tap(layout.X(290.67f),layout.ToolY);yield return Wait(.14f);
+        Verify(sheet==""&&!videoFlow.Busy&&play.freeUndos==0,"no platform no grant");yield return Wait(.15f);
         RewardedVideo=video;dirty=true;yield return Wait(.1f);
         yield return Claim(layout.X(290.67f),layout.ToolY,VideoPlacement.Undo);
         Verify(play.freeUndos==1&&play.board.tray.Count==1,"earn undo once");
@@ -213,7 +243,7 @@ public partial class BloomGame {
 #endif
         Tap(layout.X(69.33f),layout.ToolY);yield return Wait(.22f);Verify(play.Left==before&&play.board.tray[0]==first,"shuffle");
         Tap(layout.X(290.67f),layout.ToolY);yield return Wait(.19f);Tap(195,layout.ToolY);yield return Wait(.2f);
-        Verify(marks.Count==1&&Hands()==1&&stones[marks.First()].material==stones[marks.First()].defaultMaterial,"manual hand");Shot("slot");
+        Verify(marks.Count==1&&Hands()==1&&stones[marks.First()].material==clearTile&&clearTile.shader.isSupported,"manual hand");Shot("slot");
         var slotCenter=Slot(0).center;
         Tap(slotCenter.x,slotCenter.y);yield return Wait(.12f);
         Verify(marks.Count>0&&Hands()==marks.Count,"tap slot to point at matches");
@@ -229,18 +259,22 @@ public partial class BloomGame {
         Release(name);yield return Wait(.1f);
         var mem=new ProgressStore(store.directory).Read();
         Verify(mem.slots.main.Left==play.Left,"save");
+        signals=hapticEvents;voice.volume=0;fx.volume=0;save.sound=true;
         int n=0;
         while(!play.done&&n++<15){
             int id=play.Advice();Verify(id>=0,"solve");yield return Take(id);
             if(play.Left==6&&play.board.tray.Count==0){yield return Wait(.45f);Shot("middle");}
-            if(play.board.reasoning==3&&responseUntil>Time.unscaledTime){yield return Wait(.07f);Shot("chain");}
+            if(play.board.reasoning==3&&responseUntil>Time.unscaledTime){yield return Wait(.07f);Shot("chain");
+                Verify(hapticEvents>signals&&response==data.people[Hero].lines[2*Cheers[Hero]]&&voice.clip&&voice.clip.name=="v"+Hero+"_"+Cheers[Hero],"voiced combo and haptic");}
         }
-        yield return Wait(.38f);Verify(play.done&&save.cleared==1,"clear");Shot("win");
+        yield return Wait(.42f);Verify(play.done&&save.cleared==1,"clear");Shot("win-turn");
+        yield return Wait(.78f);Shot("win");save.sound=false;
+        save.chinese=false;dirty=true;yield return Wait(.18f);Shot("win-en");save.chinese=true;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR
         RewardedVideo=video;dirty=true;
         yield return Wait(.1f);Shot("bonus-offer");
         int shardsBefore=save.shards[Hero];
-        Tap(235,PrintButtonY-55);yield return Wait(.1f);
+        Tap(195,PrintButtonY-57*layout.Unit);yield return Wait(.1f);
         Verify(videoFlow.Busy,"bonus request");
         video.result(VideoResult.Earned);video.result(VideoResult.Earned);
         yield return Wait(.1f);Verify(play.doubled&&save.shards[Hero]==shardsBefore+3,"single bonus");
@@ -261,25 +295,30 @@ public partial class BloomGame {
         Verify(new ProgressStore(store.directory).Read().slots.main.cast,"save cast");
         CheckAvatar(Partner,skill);
         Verify(!labels.Take(usedText).Any(t=>t.text=="已用"||t.text=="Used"),"spent avatar only");
-        Tap(skill.x,skill.y);yield return Wait(.08f);Verify(!moving&&play.Left==leftAtCast-2,"spent skill");
+        Tap(skill.x,skill.y);yield return Wait(.08f);Verify(!moving&&play.Left==leftAtCast-2,"spent skill");Back();yield return Wait(.1f);
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR
         RewardedVideo=video;dirty=true;yield return Wait(.16f);
         Tap(skill.x,skill.y);yield return Wait(.12f);Verify(sheet=="refill","refill offer");Shot("refill");
-        Tap(195,MenuY(465.5f));yield return Wait(.11f);Verify(videoFlow.Busy,"request refill");
+        Tap(195,MenuY(479));yield return Wait(.11f);Verify(videoFlow.Busy,"request refill");
         video.result(VideoResult.Closed);yield return Wait(.12f);Verify(play.cast&&save.refills==0,"no cancelled refill");
-        Tap(195,MenuY(465.5f));yield return Wait(.11f);video.result(VideoResult.Earned);video.result(VideoResult.Earned);
+        Tap(195,MenuY(479));yield return Wait(.11f);video.result(VideoResult.Earned);video.result(VideoResult.Earned);
         yield return Wait(.15f);Verify(!play.cast&&save.refills==1&&sheet==""&&play.Left==leftAtCast-2,"one manual refill");
         RewardedVideo=null;
         Tap(skill.x,skill.y);yield return Wait(2.25f);
         Verify(play.cast&&play.Left==leftAtCast-4&&!moving&&sheet=="","natural cast finish");Shot("cast-done");
-        RewardedVideo=video;yield return Claim(195,layout.ToolY,VideoPlacement.Hint);
+        save.refills=3;RewardedVideo=video;
+        Tap(skill.x,skill.y);yield return Wait(.15f);Shot("refill-cap");
+        Tap(195,MenuY(503));yield return Wait(.13f);
+        Verify(!videoFlow.Busy&&play.cast&&save.refills==3,"no fourth refill");
+        Back();save.refills=1;yield return Wait(.12f);
+        yield return Claim(195,layout.ToolY,VideoPlacement.Hint);
         Verify(play.freeHints==3&&play.bonusHints==0,"hint video with two skill bonuses");RewardedVideo=null;
         int toolsBefore=play.tools;
         Tap(195,layout.ToolY);yield return Wait(.1f);
         Verify(play.freeHints==2&&play.tools==toolsBefore+1,"use bonus hint");
 #endif
         Tap(layout.Right-32,layout.Top+35);yield return Wait(.15f);Verify(sheet=="options","options");Shot("options");
-        Tap(195,MenuY(368.5f));yield return Wait(.08f);Tap(layout.Left+33,layout.Top+35);yield return Wait(.1f);
+        Tap(195,MenuY(352));yield return Wait(.08f);Tap(layout.Left+33,layout.Top+35);yield return Wait(.1f);
         Tap(layout.Left+53.5f*layout.Unit,layout.BarY);yield return Wait(.18f);Verify(sheet=="companions","partner list");Shot("companions");
         Tap(MenuX(191),MenuY(297));yield return Wait(.1f);Verify(partnerPage==1&&!save.Has(1),"locked partner");
         Tap(195,MenuY(462));yield return Wait(.6f);Verify(previewSpell&&sheet=="casting","preview skill");Shot("preview");
@@ -296,10 +335,10 @@ public partial class BloomGame {
         for(int i=0;i<4;i++)yield return Take(play.all.First(j=>play.Free(j)&&!play.board.tray.Any(k=>play.Face(j)==play.Face(k))));
         yield return Wait(.16f);Verify(play.Lost&&sheet=="lost"&&images.Take(usedImages).Any(im=>im.texture.name=="storm"),"loss storm");Shot("full");
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR
-        RewardedVideo=video;yield return Claim(116,457,VideoPlacement.Undo);
+        RewardedVideo=video;yield return Claim(MenuX(226),MenuY(404),VideoPlacement.Undo);
         Verify(play.Lost&&play.freeUndos==1,"undo after ad on loss");RewardedVideo=null;
 #endif
-        Tap(116,457);
+        Tap(MenuX(226),MenuY(404));
         yield return Wait(.15f);Verify(play.board.tray.Count==3&&sheet=="","undo");
         Replay();yield return Wait(.2f);Verify(play.Left==48,"retry");
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR
@@ -308,10 +347,10 @@ public partial class BloomGame {
         rescue.Reset(book);journey.main=rescue;RewardedVideo=video;SetTable(rescue);yield return Wait(.5f);
         for(int i=0;i<4;i++)yield return Take(play.all.First(j=>play.Free(j)&&!play.board.tray.Any(k=>play.Face(j)==play.Face(k))));
         Verify(sheet=="lost"&&CurrentRun,"rescue offer");Shot("rescue-offer");
-        Tap(115,398);yield return Wait(.1f);Verify(videoFlow.Busy,"rescue request");
+        Tap(MenuX(88),MenuY(404));yield return Wait(.1f);Verify(videoFlow.Busy,"rescue request");
         video.result(VideoResult.Closed);yield return Wait(.1f);
         Verify(!videoFlow.Busy&&play.board.tray.Count==4,"cancelled rescue");
-        Tap(115,398);yield return Wait(.1f);video.result(VideoResult.Earned);yield return Wait(.1f);
+        Tap(MenuX(88),MenuY(404));yield return Wait(.1f);video.result(VideoResult.Earned);yield return Wait(.1f);
         Verify(sheet==""&&play.rescued&&play.Left==40&&marks.Count==0,"rescue without hints");
         Shot("resumed");RewardedVideo=null;
         Replay();yield return Wait(.25f);
@@ -320,12 +359,15 @@ public partial class BloomGame {
         RewardedVideo=video;
         for(int j=0;j<4;j++)yield return Take(play.all.First(x=>play.Free(x)&&!play.board.tray.Any(z=>play.Face(x)==play.Face(z))));
         Verify(play.Lost&&sheet=="lost","second loss");
-        Tap(275,398);yield return Wait(.15f);Shot("expand-offer");
-        Tap(265,520);yield return Wait(.1f);video.result(VideoResult.Closed);yield return Wait(.15f);
+        yield return Wait(.18f);
+        var addSlot=taps.First(t=>t.key=="loss-35").rect.center;
+        Tap(addSlot.x,addSlot.y);yield return Wait(.15f);Verify(videoFlow.Busy&&video.last==VideoPlacement.ExtraSlot,"one tap expansion");
+        video.result(VideoResult.Closed);yield return Wait(.15f);
         Verify(play.capacity==4&&play.Lost,"cancel expansion");
-        Back();yield return Wait(.12f);yield return Claim(275,398,VideoPlacement.ExtraSlot);
+        yield return Claim(addSlot.x,addSlot.y,VideoPlacement.ExtraSlot);
         Verify(sheet==""&&!play.Lost&&play.capacity==5&&play.board.tray.Count==4&&SkillAvailable,"expand while full");CheckTable();Shot("expanded");
-        var slotSix=Slot(5).center;yield return Claim(slotSix.x,slotSix.y,VideoPlacement.ExtraSlot);
+        Tap(layout.Right-40*layout.Unit,layout.Top+46*layout.Unit);yield return Wait(.12f);Shot("expand-pause");
+        yield return Claim(MenuX(285),MenuY(292),VideoPlacement.ExtraSlot);
         Verify(play.capacity==6&&play.extraSlots==2&&!play.CanExpand&&play.board.tray.Count==4,"six slots");CheckTable();Shot("six");
         Replay();yield return Wait(.2f);Verify(play.capacity==4&&play.extraSlots==0,"extra slots reset");
         RewardedVideo=null;journey.main=unfinished;
@@ -376,12 +418,38 @@ public partial class BloomGame {
         save.cleared=19;CenterMap(data.people[18].unlock);dirty=true;yield return Wait(.35f);Shot("map-marina");
         Verify(data.levels[SelectedLevel].fairy==18&&cloth.GetFloat("_Reveal")==2&&homeWindow.GetVector("_Scene").y>0,"pearl ellipse and animation");
         StartCampaign(data.people[18].unlock);yield return Wait(.6f);CheckTable();
-        int atStart=play.Left;
+        Shot("stage-start");int atStart=play.Left;
         for(int touch=0;touch<16&&play.Left>atStart-10&&!play.Lost;touch++){
             int move=play.Advice();if(move<0)break;
             yield return Take(move);
         }
         yield return Wait(Mathf.Max(.95f,responseUntil-Time.unscaledTime+.2f));Verify(Hero==18&&play.Left<atStart,"Marina campaign");Shot("stage-marina");
+
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        // The supplied Pearl HTML depicts 19 live tiles and one held tile at
+        // 60% completion. Use an isolated snapshot to compare at equal state.
+        // No reference art or mock controls are rendered over the game.
+        var campaignGame=play;var originalPalette=palette;int originalPartner=save.partner;
+        var faces=new[]{1,6,2,0,4,3,0,1,5,7,7,6,2,4,3,0,3,0,3,5}.Concat(Enumerable.Range(0,30).Select(i=>i/2%8)).ToArray();
+        var xyz=new System.Collections.Generic.List<int>();
+        for(int i=0;i<16;i++)xyz.AddRange(new[]{2*(i%4),2*(i/4),0});
+        xyz.AddRange(new[]{1,3,1,4,5,1,6,5,1,0,0,1});
+        for(int j=0;j<30;j++)xyz.AddRange(new[]{2*(j%4),2*(j%16/4),2+j/16});
+        var refPuzzle=new SlotPuzzle{id="Pearl QA",xyz=xyz.ToArray(),faces=faces,path=Enumerable.Range(0,50).Reverse().ToArray()};
+        var example=new SlotGame{level=campaignGame.level,capacity=4,mode=2};
+        example.Reset(new PuzzleBook{boards=new[]{refPuzzle}});
+        for(int j=20;j<50;j++)example.board.present[j]=false;
+        example.Place(19);
+        example.freeShuffles=2;example.freeHints=3;example.freeUndos=1;
+        play=example;palette=Enumerable.Range(0,8).ToArray();save.partner=17;
+        Positions();BeginReveal(RevealFor(play));dirty=true;yield return Wait(.6f);CheckTable();
+        Verify(play.Left==20&&play.board.tray.Count==1,"reference snapshot");
+        if(Screen.width==360&&Screen.height==754)
+            Verify(Mathf.Abs(cells[0].width*scale-73.4f)<.01f&&Mathf.Abs(Rack.width*scale-232)<.01f&&
+                Mathf.Abs(layout.Pixel(Rack.center).y-150.5f)<.01f,"Pearl reference dimensions");
+        Shot("pearl-layout");
+        play=campaignGame;palette=originalPalette;save.partner=originalPartner;Positions();
+#endif
         OpenMap();yield return Wait(.18f);
         save.cleared=12;CenterMap(8);dirty=true;yield return Wait(.2f);Shot("map-gallery");
         save.cleared=35;CenterMap(35);dirty=true;yield return Wait(.24f);Shot("map-36");
@@ -406,7 +474,9 @@ public partial class BloomGame {
         int cleared=save.cleared;
         PreviewFromShelf(26);yield return Wait(.2f);Shot("western-cove");
         save.cleared=25;Fixture(0);play.level=24;play.mode=0;play.firstClear=true;play.done=true;sheet="win";dirty=true;
-        yield return Wait(.25f);Shot("moon");Verify(images.Take(usedImages).Any(im=>im.texture.name=="moonWash"),"repeat art");
+        yield return Wait(.13f);Shot("moon-back");yield return Wait(.29f);Shot("moon-turn");
+        yield return Wait(.22f);Shot("moon-light");yield return Wait(.48f);Shot("moon");Verify(images.Take(usedImages).Any(im=>im.texture.name=="moonWash"),"repeat art");
+        save.chinese=false;dirty=true;yield return Wait(.2f);Shot("moon-en");save.chinese=true;
         var extra=printBook.levels.First(t=>portraits.Any(p=>p.id==t.id));
         play.level=extra.level;save.cleared=extra.level+1;dirty=true;
         float started=Time.unscaledTime;
@@ -417,22 +487,54 @@ public partial class BloomGame {
         save.cleared=cleared;
         Fixture(0);play.timeLimit=.28f;
         yield return Wait(.55f);Verify(play.TimedOut&&sheet=="lost"&&images.Take(usedImages).Any(im=>im.texture.name=="storm"),"timeout storm");Shot("timeout");
-        Tap(195,398);yield return Wait(.06f);Verify(!play.TimedOut,"retry after timer");
-        Fixture(0,0,0);
-        for(int i=0;i<play.all.Length;i++)play.board.present[i]=i==0;
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        RewardedVideo=video;save.rewards=0;
+        Tap(195,MenuY(417));yield return Wait(.1f);Verify(videoFlow.Busy,"extend video");
+        video.result(VideoResult.Closed);yield return Wait(.12f);Verify(play.TimedOut&&play.extraSeconds==0,"extend cancel");
+        yield return Claim(195,MenuY(417),VideoPlacement.ExtendTime);
+        Verify(!play.TimedOut&&play.SecondsLeft>29&&play.SecondsLeft<=30&&sheet=="","exact extension once");Shot("extended");
+        play.duration=play.timeLimit+play.extraSeconds;yield return Wait(.15f);
+#endif
+        Tap(MenuX(247.5f),MenuY(517));yield return Wait(.06f);Verify(!play.TimedOut&&play.extraSeconds==0,"retry after timer");
+        int rowBank=0;int[] rowIds=null;
+        for(;rowBank<120;rowBank++){
+            var p=book.boards[rowBank];
+            var row=Enumerable.Range(0,p.faces.Length).GroupBy(i=>(p.Y(i),p.Z(i)))
+                .Select(g=>g.OrderBy(p.X).ToArray()).FirstOrDefault(g=>g.Length>=4&&p.X(g[3])-p.X(g[0])==6);
+            if(row!=null){rowIds=row.Take(4).ToArray();break;}
+        }
+        Verify(rowIds!=null,"four tile recovery fixture");
+        Fixture(rowBank,0,0);
+        play.undo.Add(play.board.Copy());play.board.faces=(int[])play.board.faces.Clone();
+        for(int i=0;i<play.all.Length;i++)play.board.present[i]=rowIds.Contains(i);
+        var kinds=play.board.faces.Distinct().Take(2).ToArray();
+        for(int i=0;i<4;i++)play.board.faces[rowIds[i]]=kinds[i/2];
         Settle(0);sheet="lost";dirty=true;yield return Wait(.15f);
-        Verify(play.NoMoves&&!play.TimedOut&&images.Take(usedImages).Any(im=>im.texture.name=="storm"),"no moves storm");Shot("no-moves");
+        Verify(play.NoMoves&&play.CanShuffle&&!play.TimedOut&&images.Take(usedImages).Any(im=>im.texture.name=="storm"),"no moves storm");Shot("no-moves");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        yield return Claim(MenuX(233),MenuY(404),VideoPlacement.Undo);
+        yield return Claim(MenuX(127),MenuY(404),VideoPlacement.Shuffle);Shot("tool-stock");
+        var beforeShuffle=rowIds.Select(play.Face).OrderBy(i=>i).ToArray();
+        Tap(MenuX(127),MenuY(404));yield return Wait(.15f);
+        Verify(sheet==""&&!play.NoMoves&&play.freeShuffles==0&&rowIds.Select(play.Face).OrderBy(i=>i).SequenceEqual(beforeShuffle),"stuck shuffle");
+        RewardedVideo=null;
+#endif
         OpenMap();Go("Settings");yield return Wait(.16f);
         save.shards[0]=60;
         int shards=save.shards.Sum();
-        Tap(MenuX(116),MenuY(446));yield return Wait(.14f);Verify(route=="Themes","theme entry");Shot("pearl-shop");
+        Tap(MenuX(112.5f),MenuY(464));yield return Wait(.14f);Verify(route=="Themes","theme entry");Shot("pearl-shop");
         float themeY=layout.Y(318);
-        Tap(195,themeY);yield return Wait(.11f);Verify(previewTheme==1&&save.shards.Sum()==shards,"confirm before exchange");
+        Tap(195,themeY);yield return Wait(.18f);
+        Verify(tryTheme==1&&Theme==1&&save.theme==0&&save.shards.Sum()==shards,"theme trial");Shot("theme-preview");
+        Tap(layout.Right-53.5f*layout.Unit,layout.BarY);yield return Wait(.18f);
+        Verify(Theme==2&&save.theme==0&&save.shards.Sum()==shards,"switch preview");Shot("theme-paper");
+        Back();yield return Wait(.14f);Verify(Theme==0&&route=="Themes","exit preview");
+        Tap(layout.X(273),layout.Y(289));yield return Wait(.11f);Verify(previewTheme==1&&save.shards.Sum()==shards,"confirm before exchange");
         Tap(113,483);yield return Wait(.1f);Verify(save.shards.Sum()==shards&&previewTheme<0,"exchange cancel");
-        Tap(195,themeY);yield return Wait(.12f);Tap(269,483);yield return Wait(.15f);
+        Tap(layout.X(273),layout.Y(289));yield return Wait(.12f);Tap(269,483);yield return Wait(.15f);
         Verify(Theme==1&&ThemeOwned(1)&&save.shards.Sum()==shards-ThemePrice,"exchange once");Shot("themes");
-        Tap(195,themeY);yield return Wait(.1f);Verify(save.shards.Sum()==shards-ThemePrice,"no double spend");
-        Tap(195,layout.Y(166));yield return Wait(.12f);Verify(Theme==0,"restore pearl theme");
+        Tap(layout.X(273),layout.Y(289));yield return Wait(.1f);Verify(save.shards.Sum()==shards-ThemePrice,"no double spend");
+        Tap(layout.X(280),layout.Y(138));yield return Wait(.12f);Verify(Theme==0,"restore pearl theme");
         Tap(layout.X(31),layout.Y(720));yield return Wait(.15f);Verify(route=="Settings","shop return");
         Debug.Log("SLOTS PLAYER PASS "+Screen.width+"x"+Screen.height+" safe="+ReadSafeArea()+" reveal, motion, shuffle, undo, hint, win, loss, retry, wind, album");
         Application.Quit();

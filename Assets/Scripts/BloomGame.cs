@@ -87,7 +87,12 @@ public partial class BloomGame : MonoBehaviour {
     void OnDestroy(){
         foreach(var material in portraitsById.Values)Destroy(material);
         if(gardenDepth)Destroy(gardenDepth);
-        if(shellDock)Destroy(shellDock);
+        if(foldArt)Destroy(foldArt);
+        if(reverseArt)Destroy(reverseArt);
+        if(sweepArt)Destroy(sweepArt);
+        if(clearTile)Destroy(clearTile);
+        if(mutedTile)Destroy(mutedTile);
+        if(pinchedTile)Destroy(pinchedTile);
         if(homeWindow)Destroy(homeWindow);
         if(homeMist)Destroy(homeMist);
         if(homeShadow)Destroy(homeShadow);
@@ -113,11 +118,10 @@ public partial class BloomGame : MonoBehaviour {
     void Back(){
         if(videoFlow.Busy){CancelVideo();return;}
         if(sheet=="casting"){FinishSpell();return;}
-        if(sheet=="supply"){CloseSupply();return;}
         if(moving)return;
         if(route=="Guide"){if(galleryPose>=0)ShowLuin(-1);else LeaveGuide(false);return;}
         if(sheet!=""){if(sheet=="win"||sheet=="lost")OpenMap();else Overlay("");return;}
-        if(route=="Themes"){if(previewTheme>=0){previewTheme=-1;dirty=true;}else Go("Settings");return;}
+        if(route=="Themes"){if(previewTheme>=0){previewTheme=-1;dirty=true;}else if(tryTheme>=0){tryTheme=-1;dirty=true;}else Go("Settings");return;}
         if(route=="Map"&&shelfPreview){ReturnToShelf();return;}
         if(route=="Privacy"){Go("Settings");return;}
         if(route=="Settings"&&settingsFromMap){Go("Map");return;}
@@ -136,7 +140,7 @@ public partial class BloomGame : MonoBehaviour {
         held=true;dragged=false;pressed=null;pressAt=origin=pos;dragStart=pan;pulseAt=Time.unscaledTime;
         for(int i=taps.Count-1;i>=0;i--){
             if(!taps[i].rect.Contains(pos))continue;
-            pressed=taps[i].action;pressedZone=taps[i].rect;return;
+            pressed=taps[i].action;pressedZone=taps[i].rect;StartPressSpring(pressedZone);return;
         }
         if(pressedTile>=0){
             int id=pressedTile;pressedZone=cells[id];pressed=()=>ChooseTile(id);
@@ -158,7 +162,7 @@ public partial class BloomGame : MonoBehaviour {
             int to=Hit(pos);
             if(to>=0&&to!=pressedTile){
                 if(play.Free(pressedTile)&&play.Free(to)&&play.Face(to)==play.Face(pressedTile))StartCoroutine(Execute(pressedTile,to));
-                else Notice("Connect two matching free tiles.");
+                else Notice(L("连两张相同的亮牌","Match two free tiles."));
             }else if(to==pressedTile||play.capacity>0&&layout.TrayZone.Contains(pos))ChooseTile(pressedTile);
         }
         else if(route=="Guide"&&dragged&&galleryPose<0&&GuideStep<5)GuideDrag(origin,pos);
@@ -169,7 +173,8 @@ public partial class BloomGame : MonoBehaviour {
     void Turn(int step){
         direction=step;
         if(route=="Guide"&&galleryPose>=0)ShowLuin((galleryPose+3+step)%3);
-        if(route=="Map"&&sheet=="")Browse(SelectedLevel+step);
+        if(route=="Themes"&&tryTheme>=0&&previewTheme<0){tryTheme=(tryTheme+4+step)%4;dirty=true;}
+        else if(route=="Map"&&sheet=="")Browse(SelectedLevel+step);
         else if(route=="Viewer")Next(step);
         else if(route=="Collection")Page(step);
         else if(route=="Outfits"){var people=Characters();if(people.Length!=0)PersonAt(people[(Array.IndexOf(people,save.person)+step+people.Length)%people.Length]);}
@@ -202,8 +207,9 @@ public partial class BloomGame : MonoBehaviour {
         if(Input.GetMouseButton(0)&&held)Drag(cursor);
         if(Input.GetMouseButtonUp(0))Release(cursor);
     }
-    void CancelTouch(){held=dragged=false;pulseAt=-10;pressed=null;pressedTile=-1;if(peeking){peeking=false;dirty=true;}}
+    void CancelTouch(){springDown=-1;held=dragged=false;pulseAt=-10;pressed=null;pressedTile=-1;if(peeking){peeking=false;dirty=true;}}
     void Update(){
+        UndoSprings();
         bool resized=LayoutChanged;
         if(resized)Resize();
         bool waiting=videoFlow.Busy;
@@ -212,7 +218,11 @@ public partial class BloomGame : MonoBehaviour {
         bool endedSpell=sheet=="casting"&&Time.unscaledTime>=spellEnd;
         if(endedSpell)FinishSpell();
         if(route=="Table"&&sheet==""&&play!=null&&!play.done){
-            if(!waiting&&(play.timeLimit<=0||!moving&&!peeking))play.duration+=Time.unscaledDeltaTime;
+            if(!waiting&&(play.timeLimit<=0||!moving&&!peeking)){
+                int before=Mathf.CeilToInt(play.SecondsLeft);
+                play.duration+=Time.unscaledDeltaTime;
+                if(play.timeLimit>0&&before!=Mathf.CeilToInt(play.SecondsLeft))dirty=true;
+            }
             if(!moving&&play.TimedOut){
                 CancelTouch();Settle(0);sheet="lost";dirty=true;
             }
@@ -257,10 +267,11 @@ public partial class BloomGame : MonoBehaviour {
                 Txt(store.Error??notice,Grow(banner,-5),14,Gold);
             }
             pulse=Fill(Box(0,0,28,28),Color.clear,14);
-            EndDraw();
+            EndDraw();StartPageSpring();
         }
         float time=Time.unscaledTime;
         foreach(var f in anim)f(time);
+        SpringFrame(time);
         var age=Mathf.Clamp01((time-pulseAt)/.38f);
         pulse.rectTransform.anchoredPosition=new Vector2(pressAt.x,-pressAt.y);
         pulse.rectTransform.localScale=Vector3.one*(.52f+.78f*age);

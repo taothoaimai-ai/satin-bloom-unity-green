@@ -30,7 +30,7 @@ public struct MobileFrame {
     public float MapRow(int row)=>Top+(row==0?47:49+58*row)*Unit;
     public Rect MapButton(bool right,int row)=>new Rect((right?Right-41*Unit:Left+41*Unit)-26*Unit,MapRow(row)-26*Unit,52*Unit,52*Unit);
     public Rect MapProgress=>new Rect(150,MapRow(0)-24,90,48);
-    public Rect SpellButton=>new Rect(Left+17,tray-33,60,66);
+    public Rect SpellButton=>new Rect(195-152*Unit,tray-29.5f*Unit,59*Unit,59*Unit);
     public float ToolY=>Bottom-76*Unit;
     public Rect SettingsPane=>new Rect(33,159+56*Compact,324,482-82*Compact);
     public Rect PrivacyPane=>new Rect(15,111+95*Compact,360,572-130*Compact);
@@ -38,7 +38,7 @@ public struct MobileFrame {
     public float SettingsBack=>696-33*Compact;
     public float VersionLabel=>753-39*Compact;
     public Rect NameZone=>new Rect(Left+9,board.yMin-56*Unit,163*Unit,52*Unit);
-    public Rect TrayZone=>new Rect(18,tray-44.5f,354,90);
+    public Rect TrayZone=>new Rect(195-158*Unit,tray-41*Unit,316*Unit,82*Unit);
     public Vector2 Local(Vector2 px)=>new Vector2((px.x-bounds.xMin)/scale,(bounds.yMax-px.y)/scale);
     public Vector2 Pixel(Vector2 local)=>new Vector2(bounds.xMin+local.x*scale,bounds.yMax-local.y*scale);
     public static MobileFrame Fit(int w,int h,Rect area,bool flexible){

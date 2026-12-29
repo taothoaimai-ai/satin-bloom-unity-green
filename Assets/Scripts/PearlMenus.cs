@@ -8,6 +8,7 @@ public partial class BloomGame {
     void DimBehind(){
         if(!veil)veil=new Material(Resources.Load<Shader>("PearlVeil"));
         var shade=Fill(layout.screen,Col(0x211427,.53f));
+        frontImage=usedImages;frontLabel=usedText;
         if(veil.shader.isSupported){
             veil.SetFloat("_Radius",4*layout.Unit*scale);
             shade.material=veil;
@@ -33,28 +34,81 @@ public partial class BloomGame {
     }
     void MenuButton(int icon,string caption,float x,float y,Action tap,bool primary=false){
         float u=layout.Unit;
-        float w=primary?243:116,h=primary?53:43;
+        float w=primary?258:123,h=primary?54:52;
         var r=Box(MenuX(x),MenuY(y),w*u,h*u);
         bool down=held&&!dragged&&r.Contains(origin)&&r.Contains(pressAt);
         if(down)r=Grow(r,-1.7f*u);
-        if(primary)SoftControl(r,12*u,tap==null?PearlTone:down?PearlInk:PearlAccent);
+        if(primary)SoftControl(r,12*u,tap==null?Col(0xc5cdd2):down?PearlInk:PearlAccent);
         else Fill(r,down?PearlAction:PearlTone,12*u);
-        var size=primary?18:15;
-        float width=Mathf.Min(w-39,caption.Length*(save.chinese?size:size*.57f)+2);
-        float center=r.center.x+u*(primary?18:15);
-        var d=u*(primary?27:22);
-        Pearl(icon,Box(r.center.x-(width+9)*u*.5f,r.center.y,d,d));
-        Txt(caption,Box(center,r.center.y,(width+6)*u,32*u),size*u,primary&&tap!=null?White:PearlInk,primary);
+        float d=(primary?28:32)*u;
+        float icx=r.x+(primary?65:23)*u;
+        if(primary){
+            float width=Mathf.Min(w-58,caption.Length*(save.chinese?18:10)+2);
+            icx=r.center.x-(width+10)*u/2;
+        }
+        Pearl(icon,Box(icx,r.center.y,d,d),-1,tap!=null);
+        Rect t=primary?Box(r.center.x+19*u,r.center.y,(w-52)*u,37*u):
+            new Rect(r.x+44*u,r.center.y-19*u,r.width-47*u,38*u);
+        Txt(caption,t,primary?18*u:15*u,tap==null?PearlDim:primary?White:PearlInk,primary);
         Zone(Box(MenuX(x),MenuY(y),w*u,Mathf.Max(48,h*u)),tap,caption);
     }
     void PauseSheet(){
-        PearlMenu(11,L("已暂停","Paused"),328,()=>Overlay(""));
-        MenuText(L("第 "+(play.level+1)+" 关","Level "+(play.level+1)),315.5f);
-        MenuButton(33,L("继续游戏","Continue"),180,368.5f,()=>Overlay(""),true);
-        MenuButton(8,L("重试","Retry"),SkillAvailable?116:180,433.5f,Replay);
-        if(SkillAvailable)MenuButton(29,L("同行花灵","Companion"),244,433.5f,ShowCompanions);
-        MenuButton(1,L("地图","Map"),116,493.5f,OpenMap);
-        MenuButton(24,save.sound?L("声音开","Sound on"):L("声音关","Sound off"),244,493.5f,()=>{save.sound=!save.sound;dirty=true;Commit();});
+        float u=layout.Unit;
+        PearlMenu(11,L("已暂停","Paused"),382,()=>Overlay(""));
+        MenuText(L("第 "+(play.level+1)+" 关","Level "+(play.level+1)),292);
+        if(play.CanExpand){
+            var spot=Box(MenuX(285),MenuY(292),43*u,43*u);
+            IconSurface(spot,PearlFace);
+            Pearl(35,Grow(spot,-7*u));
+            AdBadge(spot.xMax-2*u,spot.y+4*u);
+            Zone(Grow(spot,3*u),()=>Watch(VideoPlacement.ExtraSlot),"slot-ad");
+        }
+        MenuButton(33,L("继续游戏","Continue"),180,352,()=>Overlay(""),true);
+        MenuButton(8,L("重试","Retry"),112.5f,422,Replay);
+        MenuButton(29,L("同行花灵","Companion"),247.5f,422,ShowCompanions);
+        MenuButton(1,L("地图","Map"),112.5f,489,OpenMap);
+        MenuButton(24,save.sound?L("声音开","Sound on"):L("声音关","Sound off"),247.5f,489,()=>{save.sound=!save.sound;dirty=true;Commit();});
+    }
+    void ToolBadge(float x,float y,int stock,bool enabled){
+        float u=layout.Unit;
+        var b=Box(x+20*u,y-19*u,21*u,21*u);
+        if(stock<=0){if(enabled)AdBadge(b.center.x,b.center.y);return;}
+        Fill(b,PearlAccent,10.5f*u);
+        Txt(stock.ToString(),b,13*u,White);
+    }
+    void LossSheet(){
+        float u=layout.Unit;
+        bool timeout=play.TimedOut,full=play.capacity>0&&play.board.tray.Count>=play.capacity;
+        var panel=Box(195,MenuY(392),318*u,364*u);
+        DimBehind();Panel(panel,34*u);
+        var cloud=Pic("storm",Box(195,MenuY(184),266*u,177.3f*u));
+        Float(cloud,2.2f*u,1.5f);
+        Btn("×",MenuX(312),MenuY(243),39*u,OpenMap,false,39*u);
+        var reason=timeout?L("时间已到","Time’s up"):full?L("暂存已满","Tray full"):L("没有可用配对","No matches");
+        Txt(reason,Box(195,MenuY(300),284*u,39*u),25*u,PearlInk);
+        MenuText(L("第 "+(play.level+1)+" 关","Level "+(play.level+1)),335);
+        void Item(int icon,float x,string name,Action tap,int stock=0){
+            float cx=MenuX(x),cy=MenuY(404);
+            PearlButton(icon,cx,cy,56*u,tap,tap!=null);
+            ToolBadge(cx,cy,stock,tap!=null);
+            Txt(name,Box(cx,MenuY(451),91*u,26*u),14*u,tap==null?PearlDim:PearlInk);
+            Zone(Box(cx,MenuY(418),86*u,94*u),tap,"loss-"+icon);
+        }
+        if(timeout){
+            MenuButton(34,L("加时 30 秒","+30 seconds"),180,417,()=>Watch(VideoPlacement.ExtendTime),true);
+        }else if(full){
+            bool rescue=CurrentRun&&RewardFlow.Eligible(play,VideoPlacement.Rescue);
+            int total=1+(rescue?1:0)+(play.CanExpand?1:0);
+            float x=180-46*(total-1);
+            if(rescue){Item(11,x,L("消 4 对","Clear 4 pairs"),()=>Watch(VideoPlacement.Rescue));x+=92;}
+            if(play.CanExpand){Item(35,x,L("加一格","+1 slot"),()=>Watch(VideoPlacement.ExtraSlot));x+=92;}
+            Item(8,x,L("撤销","Undo"),play.undo.Count>0?(Action)(()=>Tool(2)):null,play.freeUndos);
+        }else{
+            Item(6,127,L("洗牌","Shuffle"),play.CanShuffle?(Action)(()=>Tool(0)):null,play.freeShuffles);
+            Item(8,233,L("撤销","Undo"),play.undo.Count>0?(Action)(()=>Tool(2)):null,play.freeUndos);
+        }
+        MenuButton(1,L("地图","Map"),112.5f,517,OpenMap);
+        MenuButton(33,L("重试","Retry"),247.5f,517,Replay);
     }
     void ChapterSheet(){
         PearlMenu(1,L("章节选择","Chapters"),397,()=>Overlay(""));
@@ -77,34 +131,43 @@ public partial class BloomGame {
     void HelpSheet(){
         PearlMenu(18,L("玩法说明","How to play"),383,()=>Overlay(""));
         float u=layout.Unit;
-        foreach(int x in new[]{132,185}){
-            var slot=Box(MenuX(x),MenuY(308),45*u,59*u);
-            Plate("tile",slot);
-            Pic("tile1",Box(slot.center.x,slot.center.y-2*u,32*u,32*u));
+        float y=MenuY(341),start=Time.unscaledTime;
+        // Two hands indicate the order, the two cards meet, and the check
+        // replaces them. No countdown or auto-navigation.
+        for(int i=0;i<2;i++){
+            int j=i,sign=i==0?-1:1;
+            var box=Box(195+sign*52*u,y,82*u,101*u);
+            var baseArt=Plate("tile",box);baseArt.material=TilePaint(false);
+            var faceArt=Pic("tile1",Box(box.center.x,y-4*u,60*u,60*u));
+            faceArt.material=TilePaint(false);
+            if(!save.motion)continue;
+            var hand=Pic("guideIcons",Box(box.center.x+19*u,y+34*u,37*u,37*u),uv:Cell(0,2,2));
+            anim.Add(t=>{
+                float a=(t-start)%3.2f;
+                float touch=Mathf.Clamp01((a-.68f*j-.08f)/.55f);
+                float pulse=Mathf.Sin(touch*Mathf.PI);
+                float fly=Mathf.SmoothStep(0,1,(a-1.45f)/.39f);
+                float opacity=1-Mathf.SmoothStep(0,1,(a-1.62f)/.20f)+Mathf.SmoothStep(0,1,(a-2.97f)/.23f);
+                var pos=new Vector2(195+sign*52*u*(1-fly),-y+7*u*Mathf.Sin(fly*Mathf.PI));
+                baseArt.rectTransform.anchoredPosition=pos;faceArt.rectTransform.anchoredPosition=pos+Vector2.up*4*u;
+                baseArt.rectTransform.localScale=faceArt.rectTransform.localScale=Vector3.one*(1-.1f*pulse-.32f*fly);
+                baseArt.color=faceArt.color=Fade(White,opacity);
+                hand.rectTransform.anchoredPosition=new Vector2(box.center.x+19*u,-y-(39-11*pulse)*u);
+                hand.color=Fade(White,pulse);
+            });
         }
-        Pearl(32,Box(MenuX(233),MenuY(308),36*u,36*u));
-        // Explicit lines avoid best-fit reducing the entire paragraph on a
-        // compact phone. Both languages keep the same two teaching points.
-        string[] lines=save.chinese?new[]{
-            "选上方没有遮挡、左右至少一侧空着的",
-            "牌。点两张相同的牌，或在它们之间",
-            "滑动，就能消除。",
-            "记得留一个空槽。点槽里的牌能找到",
-            "另一张。洗牌只打乱棋盘上的剩余牌。"
-        }:new[]{
-            "Pick uncovered tiles with a free side.",
-            "Tap two matching tiles or slide",
-            "from one to the other to clear them.",
-            "Keep one slot free. Tap a stored tile",
-            "to find its match. Shuffle only",
-            "changes the board."
-        };
-        for(int j=0;j<lines.Length;j++){
-            float y=save.chinese?361+24*j+(j>=3?11:0):356+20*j+(j>=3?12:0);
-            Txt(lines[j],Box(195,MenuY(y),279*u,26*u),(save.chinese?15:14)*u,PearlInk,false,TextAnchor.MiddleLeft);
+        if(save.motion){
+            var check=Pearl(32,Box(195,y,70*u,70*u));
+            anim.Add(t=>{
+                float a=(t-start)%3.2f;
+                float b=Mathf.SmoothStep(0,1,(a-1.72f)/.23f)*(1-Mathf.SmoothStep(0,1,(a-2.59f)/.27f));
+                check.color=Fade(White,b);check.rectTransform.localScale=Vector3.one*(.6f+.4f*b);
+            });
         }
-        MenuButton(8,L("重看引导","Tutorial"),116,520.5f,()=>BeginGuide());
-        MenuButton(32,L("知道了","Got it"),244,520.5f,()=>Overlay(""));
+        Txt(L("点两张相同的牌消除","Tap two matching tiles"),Box(195,MenuY(434),282*u,35*u),19*u,PearlInk);
+        MenuText(L("暂时配不上？先放进槽里。","No match? Save it in the tray."),467);
+        MenuButton(8,L("重看引导","Tutorial"),112.5f,522,RevisitLuin);
+        MenuButton(32,L("知道了","Got it"),247.5f,522,()=>Overlay(""));
     }
     void DailySheet(){
         PearlMenu(19,L("每日首胜","Daily Bloom"),346,()=>Overlay(""));

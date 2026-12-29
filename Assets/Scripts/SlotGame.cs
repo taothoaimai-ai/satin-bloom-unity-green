@@ -98,8 +98,11 @@ namespace SatinBloom {
     public bool FourSlotRound=>capacity-extraSlots==4;
     public bool CanExpand=>FourSlotRound&&capacity<6&&!done&&!TimedOut&&!Won&&(!Lost||board.tray.Count>=capacity&&all.Any(Free));
     public int praised;
-    public float duration,timeLimit;
-    public bool TimedOut=>timeLimit>0&&duration>=timeLimit&&!Won;
+    public float duration,timeLimit,extraSeconds;
+    public float SecondsLeft=>Math.Max(0,timeLimit+extraSeconds-duration);
+    public bool TimedOut=>timeLimit>0&&SecondsLeft<=0&&!Won;
+    public bool CanShuffle=>!done&&!Won&&!TimedOut&&(!NoMoves||capacity==0&&StuckSwap()!=null)
+        &&all.Where(Live).Select(Face).Distinct().Take(2).Count()==2;
     public SlotFrame board;
     public List<SlotFrame> undo=new List<SlotFrame>();
     // 0 map, 1 course practice, 2 tray, 3 classic, 4 Mah, 5 daily.
@@ -143,7 +146,7 @@ namespace SatinBloom {
         }
     }
     public void Reset(PuzzleBook book){
-        capacity-=extraSlots;extraSlots=0;
+        capacity-=extraSlots;extraSlots=0;extraSeconds=0;
         bonusHints=bonusUndos=bonusShuffles=0;
         freeHints=freeUndos=freeShuffles=0;
         Link(book);undo.Clear();praised=0;failed=done=cast=firstClear=false;duration=activeSeconds=0;tools=0;
@@ -250,13 +253,28 @@ namespace SatinBloom {
         if(undo.Count==0)return false;
         board=undo.Last();undo.RemoveAt(undo.Count-1);tools++;return true;
     }
+    // A permutation of face names cannot free a classic board with no pair.
+    // Swap an existing twin onto a second exposed position. Never touch the tray.
+    int[] StuckSwap(){
+        var free=all.Where(Free).ToArray();
+        if(free.Length<2)return null;
+        foreach(var a in free){
+            int b=free.First(i=>i!=a);
+            int twin=Array.FindIndex(all,j=>j!=a&&Live(j)&&Face(j)==Face(a));
+            if(twin>=0&&twin!=b)return new[]{b,twin};
+        }
+        return null;
+    }
     public bool Shuffle(){
         var s=board;var alive=all.Where(Live).ToArray();
         var types=alive.Select(Face).Distinct().ToList();
         if(types.Count<2)return false;
         int[] next=(int[])s.faces.Clone(),order=s.order;
         var rng=new System.Random();
-        if((index<120&&s.tray.Count==0)||capacity==0){
+        if(capacity==0&&NoMoves){
+            var pair=StuckSwap();if(pair==null)return false;
+            int tmp=next[pair[0]];next[pair[0]]=next[pair[1]];next[pair[1]]=tmp;
+        }else if((index<120&&s.tray.Count==0)||capacity==0){
             var perm=types.OrderBy(_=>rng.Next()).ToList();
             if(types.SequenceEqual(perm)){perm.Add(perm[0]);perm.RemoveAt(0);}
             foreach(int i in alive)next[i]=perm[types.IndexOf(Face(i))];

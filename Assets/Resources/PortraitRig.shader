@@ -20,11 +20,15 @@ Shader "SatinBloom/PortraitRig" {
    CGPROGRAM
    #pragma vertex vert
    #pragma fragment frag
+   #pragma target 3.0
    #include "UnityCG.cginc"
    sampler2D _MainTex,_Lids;
    float4 _Size,_Pelvis,_Motion,_Springs;
    float _Reveal;
-   float2 _Defocus;
+   float4 _Defocus;
+   half4 source(float2 uv){
+     half4 c=tex2D(_MainTex,uv);c.rgb*=c.a;return c;
+   }
    struct vIn{float4 vertex:POSITION;float4 color:COLOR;float2 uv:TEXCOORD0;float4 w:TEXCOORD1;};
    struct vOut{float4 pos:SV_POSITION;float4 color:COLOR;float2 uv:TEXCOORD0;};
    vOut vert(vIn i){
@@ -48,7 +52,15 @@ Shader "SatinBloom/PortraitRig" {
    }
    fixed4 frag(vOut i):SV_Target{
      float blur=_Defocus.y==0?0:smoothstep(_Defocus.x,_Defocus.x+_Defocus.y,1-i.uv.y);
-     fixed4 c=tex2Dbias(_MainTex,float4(i.uv,0,3.2*blur));
+     // Filter the silhouette in screen space so hair and fabric never
+     // turn into a staircase at the transition into the play area.
+     float2 dx=ddx(i.uv)*(.31+blur*2.5*_Defocus.z);
+     float2 dy=ddy(i.uv)*(.31+blur*2.5*_Defocus.z);
+     half4 c=source(i.uv)*4;
+     c+=(source(i.uv+dx)+source(i.uv-dx)+source(i.uv+dy)+source(i.uv-dy))*2;
+     c+=source(i.uv+dx+dy)+source(i.uv+dx-dy)+source(i.uv-dx+dy)+source(i.uv-dx-dy);
+     c*=.0625;
+     c.rgb/=max(.0001,c.a);
      fixed4 l=tex2D(_Lids,i.uv);
      c.rgb=lerp(c.rgb,l.rgb,l.a*_Motion.z);
      // Source images are straight-alpha in uGUI. Apply the same ink and gold

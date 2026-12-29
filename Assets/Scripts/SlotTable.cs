@@ -100,39 +100,56 @@ public partial class BloomGame {
     }
     void Positions(){
         var p=play.puzzle;var all=play.all;
-        int minX=all.Min(p.X),minY=all.Min(p.Y),maxX=all.Max(p.X),maxY=all.Max(p.Y),z=all.Max(p.Z);
-        float width=(maxX-minX)*.5f+1+.105f*z,height=(maxY-minY)*.5f+1+.10f*z;
-        unit=Mathf.Min(layout.board.width/width,layout.board.height/(height*1.17f+.14f));
-        float ox=layout.board.center.x-width*unit*.5f,oy=layout.board.center.y-unit*(1.17f*height+.1f)*.5f;
+        int minX=all.Min(p.X),minY=all.Min(p.Y),maxX=all.Max(p.X),maxY=all.Max(p.Y);
+        float dx=(maxX-minX)*.5f,dy=(maxY-minY)*.5f;
+        // The Pearl art has transparent margins. Its outer box is 82 × 101
+        // and the visible tile is 73.4 × 88.4. Never size from the live set.
+        // Wider stacks share the available pitch while keeping their order.
+        float u=Mathf.Min(layout.Unit,layout.board.height/338);
+        float size=Mathf.Min(u,Mathf.Min(layout.board.width/(74+55*dx),(layout.board.height-3)/(88.4f+50*dy)));
+        float px=Mathf.Min(76*size,(layout.board.width-74*size)/Mathf.Max(dx,1));
+        float py=Mathf.Min(85*size,(layout.board.height-93*size)/Mathf.Max(dy,1));
+        float x0=195-dx*px*.5f;
+        float y0=layout.board.center.y-dy*py*.5f+4*size;
+        unit=76*size;
         int X(int i)=>play.board.turned?maxX-p.X(i):p.X(i)-minX;
         int Y(int i)=>play.board.turned?maxY-p.Y(i):p.Y(i)-minY;
-        cells=all.Select(i=>new Rect(ox+unit*(X(i)*.5f+(z-p.Z(i))*.105f),oy+unit*1.17f*(Y(i)*.5f+(z-p.Z(i))*.1f),unit*.968f,unit*1.11852f)).ToArray();
-        depthOrder=all.OrderBy(i=>p.Z(i)*250+Y(i)*2+X(i)).ToArray();
+        float HeightAt(int i){
+            float y=y0+Y(i)*.5f*py;
+            // Preserve a full tap target on the row behind the elevated tile.
+            float lift=Mathf.Clamp(py-54*size,0,8*size);
+            if(p.Z(i)>0)y-=Mathf.Min(lift,Mathf.Max(0,y-layout.board.yMin-46*size));
+            return y;
+        }
+        cells=all.Select(i=>Box(x0+X(i)*.5f*px,HeightAt(i),73.4f*size,88.4f*size)).ToArray();
+        depthOrder=all.OrderBy(i=>p.Z(i)*10000+Y(i)*100+X(i)).ToArray();
     }
-    Material shellDock;
+    Rect Rack=>Box(195+36*layout.Unit,layout.tray,232*layout.Unit,75*layout.Unit);
     Rect Slot(int k){
-        int wells=play.capacity+(play.FourSlotRound&&play.capacity<6?1:0);
-        float stride=Mathf.Min(56*layout.Unit,(SkillAvailable?280:342)/wells);
-        float side=stride-6;
-        return Box((SkillAvailable?224:195)+(k-(wells-1)*.5f)*stride,layout.tray,side,side*1.22f);
+        int count=Mathf.Max(4,play.capacity);
+        float u=layout.Unit,step=224*u/count;
+        float w=step-6*u;
+        return Box(Rack.center.x+(k-(count-1)*.5f)*step,layout.tray,w,w*1.22f);
     }
-    void ShellBase(){
-        var area=layout.screen;float start=layout.tray-45*layout.Unit;
-        var body=new Rect(area.x,start,area.width,area.yMax-start);
-        if(!shellDock)shellDock=new Material(Resources.Load<Shader>("ShellDock"));
-        shellDock.SetVector("_Size",new Vector4(body.width,body.height,0,0));
-        Pic(null,body,Theme==0?Col(0x23556b):PearlAccent).material=shellDock;
-        if(play.FourSlotRound&&play.capacity<6){
-            var extra=Slot(play.capacity);
-            Fill(extra,Col(0xc9eef9,.22f),10);
-            Pearl(35,Fit(Grow(extra,-6),1));
-            AdBadge(extra.xMax-3,extra.yMax-5);
-            Zone(Grow(extra,2),()=>OfferSupply(VideoPlacement.ExtraSlot),"slot-ad");
+    void DrawRack(){
+        float u=layout.Unit;
+        SoftControl(Rack,20*u,PearlGlass);
+        for(int n=0;n<play.capacity;n++){
+            var r=Slot(n);Fill(r,Color.Lerp(PearlTone,PearlInk,.06f),10*u);
+            r.y+=1.6f*u; r.height-=1.6f*u;Fill(r,PearlTone,10*u);
+        }
+        if(SkillAvailable)SpellButton();
+        else {
+            var c=layout.SpellButton.center;
+            SoftControl(Box(c.x,c.y,59*u,59*u),29.5f*u,PearlGlass);
+            Pearl(9,Box(c.x,c.y,31*u,31*u));
+            Zone(layout.SpellButton,ShowCompanions);
         }
     }
     void AdBadge(float x,float y){
-        Fill(Box(x,y,25,20),Col(0x153e57),9);
-        Pearl(34,Box(x,y,19,16));
+        float u=layout.Unit;
+        Fill(Box(x,y,24*u,21*u),PearlAccent,10.5f*u);
+        Pearl(34,Box(x,y,18*u,17*u));
     }
     int Hit(Vector2 pos){
         if(route!="Table"||sheet!=""||peeking)return -1;
@@ -166,16 +183,26 @@ public partial class BloomGame {
         });
     }
     RawImage Stone(int id,Rect r,bool onBoard,bool dim=false){
-        Color tint=dim?Col(0xbdbdbd):White;
-        var tile=onBoard?BoardStone(r):Pic("porcelain",r);
-        tile.color=tint;
+        float w=onBoard?r.width*(82/73.4f):r.width*1.12f;
+        float h=onBoard?w*(101f/82):r.height*(70f/61);
+        var outer=Box(r.center.x,r.center.y,w,h);
+        if(onBoard){
+            bool raised=play.puzzle.Z(id)>0&&!dim;
+            float f=w/82;
+            Shadow(r,w*.085f,(raised?7:3)*f,(raised?7:3)*f,Col(0x231127,raised?.25f:.14f));
+        }
+        var paint=TilePaint(dim);
+        if(dim&&onBoard&&r.center.y<=layout.board.yMin+66*layout.Unit&&play.Blocked(id,play.board.present)==2)
+            paint=pinchedTile;
+        var tile=Plate("tile",outer);tile.material=paint;
         if(onBoard&&play.Covered(id)){
             Fill(r,Col(0x1f334c),r.width*.1f);
             if(play.mechanic==1)Icon("lock",Fit(Grow(r,-r.width*.2f),1));
             else Txt(play.mechanic==6?"?":play.mechanic==4?"♦":"◆",r,r.width*.52f,Gold);
         }else{
-            var img=Pic("tile"+palette[play.Face(id)],Fit(Grow(r,-r.width*.062f),1),tint);
-            if(dim)img.material=Dimmed();
+            var symbol=Box(outer.center.x,outer.center.y-.04f*h,.74f*w,.64f*h);
+            var img=Pic("tile"+palette[play.Face(id)],Fit(symbol,1));
+            img.material=paint;
         }
         if(onBoard){
             int m=play.mechanic;var s=play.board;int number=Array.IndexOf(play.queue,id);
@@ -190,10 +217,14 @@ public partial class BloomGame {
         }
         return tile;
     }
-    Material mutedTile;
-    Material Dimmed(){
-        if(!mutedTile)mutedTile=new Material(Resources.Load<Shader>("BlockedTile"));
-        return mutedTile;
+    Material mutedTile,clearTile,pinchedTile;
+    Material TilePaint(bool blocked){
+        if(!clearTile){
+            clearTile=new Material(Resources.Load<Shader>("BlockedTile"));
+            mutedTile=new Material(clearTile);mutedTile.SetFloat("_Blocked",1);
+            pinchedTile=new Material(clearTile);pinchedTile.SetFloat("_Blocked",.5f);
+        }
+        return blocked?mutedTile:clearTile;
     }
     void DrawTable(){
         if(play==null)return;
@@ -232,11 +263,18 @@ public partial class BloomGame {
         Fill(Box(ix-8*u,bar,48*u,8*u),PearlTone,4*u);
         if(bond>0)Fill(new Rect(ix-32*u,bar-4*u,48*u*bond,8*u),PearlAccent,Mathf.Min(4,24*bond)*u);
         Txt(Mathf.RoundToInt(bond*100)+"%",Box(ix+41*u,bar,45*u,28*u),17*u,PearlInk);
+        if(play.timeLimit>0&&responseUntil<=Time.unscaledTime){
+            int leftSec=Mathf.CeilToInt(play.SecondsLeft);
+            var clock=Box(195,top+46*u,85*u,37*u);
+            SoftControl(clock,18*u,PearlGlass);
+            Txt((leftSec/60)+":"+(leftSec%60).ToString("00"),clock,18*u,leftSec<=10?Col(0xa63a60):PearlInk);
+        }
         if(responseUntil>Time.unscaledTime&&sheet==""){
             float yy=top+46*u;
-            float w=Mathf.Min(322,layout.content.width-142);
-            SoftControl(Box(195,yy,w,49),20,Col(0x172e4d,.88f));
-            Txt(response,Box(195,yy,w-14,47),13,White);
+            float w=Mathf.Min(242*u,layout.content.width-146*u);
+            var speech=Box(195,yy,w,44*u);
+            SoftControl(speech,20*u,PearlGlass);
+            Txt(response,Grow(speech,-5*u),16*u,PearlInk);
         }
         stones.Clear();tileParts.Clear();
         int dealt=0;
@@ -281,12 +319,8 @@ public partial class BloomGame {
                 Icon("confirm",Box(r.x+d*.55f,r.y+d*.56f,d,d));
             }
         }
-        ShellBase();
         if(play.capacity>0){
-            for(int n=0;n<play.capacity;n++){
-                var well=Grow(Slot(n),.9f);
-                Fill(well,Fade(PearlTone,.91f),10*u);
-            }
+            DrawRack();
             for(int k=0;k<s.tray.Count;k++){
                 int id=s.tray[k];var r=Slot(k);
                 Stone(id,r,false);Zone(Grow(r,1),()=>LocateSlot(id));
@@ -296,20 +330,15 @@ public partial class BloomGame {
                 if(s.tray.Count==play.capacity-1)Fill(r,Col(0xe68aa2,.55f),9);
 
             }
-        }else Label("Match two free tiles",layout.tray,15);
+        }else Label(L("配对两张亮牌","Match two free tiles"),layout.tray,15);
 
-        if(SkillAvailable)SpellButton();
         for(int i=0;i<3;i++){
             int id=i;float x=layout.X(69.33f+i*110.67f);
             bool enabled=i!=2||play.undo.Count>0;
             PearlButton(6+i,x,layout.ToolY,54*u,()=>Tool(id),enabled);
             Txt(i==0?L("洗牌","Shuffle"):i==1?L("提示","Hint"):L("撤销","Undo"),Box(x,layout.ToolY+42.5f*u,96,25*u),14*u,White);
             int bonus=i==0?play.freeShuffles:i==1?play.freeHints:play.freeUndos;
-            if(bonus>0){
-                var badge=Box(x+20.5f*u,layout.ToolY-18.5f*u,21*u,21*u);
-                Fill(badge,PearlAccent,10.5f*u);
-                Txt(bonus.ToString(),badge,13*u,White);
-            }else if(enabled)AdBadge(x+20*u,layout.ToolY-19*u);
+            ToolBadge(x,layout.ToolY,bonus,enabled);
             Zone(Box(x,layout.ToolY+12*u,78*u,85*u),()=>Tool(id));
         }
         if(sheet!="")DrawSheet();
@@ -317,7 +346,7 @@ public partial class BloomGame {
     void LocateSlot(int id){
         if(moving)return;
         marks.Clear();foreach(int i in play.all)if(play.Free(i)&&play.Face(i)==play.Face(id))marks.Add(i);
-        if(marks.Count==0)Notice("Free its matching tile first.");
+        if(marks.Count==0)Notice(L("先移开遮挡的牌","Free its match first."));
         dirty=true;
     }
     void ChooseTile(int i){
@@ -337,13 +366,13 @@ public partial class BloomGame {
     void Tool(int tool){
         if(moving||play.done||videoFlow.Busy)return;
         if(tool==2&&play.undo.Count==0){Notice(L("暂无可撤销的操作","Nothing to undo."));return;}
-        if(tool==0&&play.freeShuffles==0){OfferSupply(VideoPlacement.Shuffle);return;}
-        if(tool==1&&play.freeHints==0){OfferSupply(VideoPlacement.Hint);return;}
-        if(tool==2&&play.freeUndos==0){OfferSupply(VideoPlacement.Undo);return;}
+        if(tool==0&&play.freeShuffles==0){Watch(VideoPlacement.Shuffle);return;}
+        if(tool==1&&play.freeHints==0){Watch(VideoPlacement.Hint);return;}
+        if(tool==2&&play.freeUndos==0){Watch(VideoPlacement.Undo);return;}
         selected=-1;marks.Clear();
         if(tool==0){
             if(!play.Shuffle()){Notice(L("当前没有可用的新配牌","No different arrangement available."));return;}
-            play.freeShuffles--;
+            play.freeShuffles--;sheet=play.Lost?"lost":"";Positions();
         }else if(tool==1){
             if(play.capacity==0)foreach(int i in play.FreePair())marks.Add(i);
             else{int i=play.Advice();if(i>=0)marks.Add(i);}

@@ -7,7 +7,7 @@ using System.Collections.Concurrent;
 using System.Linq;
 
 namespace SatinBloom {
-public enum VideoPlacement { Rescue, ExtraShards, SkillRefill, ExtraSlot, Shuffle, Hint, Undo }
+public enum VideoPlacement { Rescue, ExtraShards, SkillRefill, ExtraSlot, Shuffle, Hint, Undo, ExtendTime }
 public enum VideoResult { Closed, Failed, Earned }
 public interface IRewardedVideo {
     bool Ready(VideoPlacement placement);
@@ -25,11 +25,13 @@ public sealed class RewardFlow {
     public bool Busy=>pending!=null;
     public void Cancel(){pending=null;}
     public static bool Eligible(SlotGame game,VideoPlacement placement){
-        if(game==null||game.board==null||game.TimedOut)return false;
+        if(game==null||game.board==null)return false;
+        if(placement==VideoPlacement.ExtendTime)return game.TimedOut&&!game.done&&!game.NoMoves;
+        if(game.TimedOut)return false;
         if(placement==VideoPlacement.ExtraSlot)return game.CanExpand;
         if(placement==VideoPlacement.Undo)return !game.done&&!game.Won&&game.freeUndos==0&&game.undo.Count>0;
         if(placement==VideoPlacement.Hint)return !game.done&&!game.Won&&!game.Lost&&game.freeHints==0;
-        if(placement==VideoPlacement.Shuffle)return !game.done&&!game.Won&&!game.Lost&&game.freeShuffles==0&&game.all.Where(game.Live).Select(game.Face).Distinct().Take(2).Count()==2;
+        if(placement==VideoPlacement.Shuffle)return game.freeShuffles==0&&game.CanShuffle;
         if(!game.FourSlotRound)return false;
         if(placement==VideoPlacement.SkillRefill)return game.cast&&!game.done&&!game.Won&&!game.Lost;
         if(game.mode!=0)return false;
@@ -60,6 +62,9 @@ public sealed class RewardFlow {
             if(placement==VideoPlacement.ExtraShards){
                 if(hero<0||hero>=shards.Length)return true;
                 shards[hero]+=3;g.doubled=true;
+            }else if(placement==VideoPlacement.ExtendTime){
+                g.duration=g.timeLimit+g.extraSeconds;
+                g.extraSeconds+=30;
             }else if(placement==VideoPlacement.SkillRefill){
                 g.cast=false;
             }else if(placement==VideoPlacement.ExtraSlot){

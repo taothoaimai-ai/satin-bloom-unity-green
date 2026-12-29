@@ -35,30 +35,31 @@ public partial class BloomGame {
     }
     void Settings(){
         if(settingsFromMap)DrawMap();else Title();
-        PearlMenu(3,L("设置","Settings"),355,Back);
+        PearlMenu(3,L("设置","Settings"),456,Back);
         float u=layout.Unit;
-        for(int i=0;i<3;i++){
+        for(int i=0;i<4;i++){
             int row=i;
-            float y=MenuY(307.5f+46*i);
-            Pearl(i==0?24:i==1?26:18,Box(MenuX(71),y,28*u,28*u));
-            Txt(i==0?L("音效","Sound"):i==1?L("动效","Animation"):L("语言","Language"),
-                Box(MenuX(148),y,110*u,29*u),16*u,PearlInk,false,TextAnchor.MiddleLeft);
-            if(i<2){
-                bool on=i==0?save.sound:save.motion;
-                Fill(Box(MenuX(276.5f),y,55*u,29*u),on?PearlAccent:Color.Lerp(PearlFace,PearlInk,.24f),14.5f*u);
-                var knob=Box(MenuX(on?289.5f:263.5f),y,21*u,21*u);
+            float y=MenuY(249+51*i);
+            Pearl(i==0?24:i==1?15:i==2?26:18,Box(MenuX(68),y,33*u,33*u));
+            Txt(i==0?L("音效","Sound"):i==1?L("动效","Animation"):i==2?L("震动","Haptics"):L("语言","Language"),
+                Box(MenuX(150),y,114*u,29*u),16*u,PearlInk,false,TextAnchor.MiddleLeft);
+            if(i<3){
+                bool on=i==0?save.sound:i==1?save.motion:!save.hapticsOff;
+                Fill(Box(MenuX(281.5f),y,55*u,29*u),on?PearlAccent:Color.Lerp(PearlFace,PearlInk,.24f),14.5f*u);
+                var knob=Box(MenuX(on?294.5f:268.5f),y,21*u,21*u);
                 Shadow(knob,10.5f*u,3*u,u,Col(0x512231,.18f));Fill(knob,White,10.5f*u);
-            }else Txt(L("简体中文　›","English   ›"),Box(MenuX(250),y,108*u,28*u),16*u,PearlInk,false,TextAnchor.MiddleRight);
-            Zone(Box(195,y,252*u,43*u),()=>{
+            }else Txt(L("简体中文　›","English   ›"),Box(MenuX(255),y,108*u,28*u),16*u,PearlInk,false,TextAnchor.MiddleRight);
+            Zone(Box(195,y,258*u,51*u),()=>{
                 if(row==0)save.sound=!save.sound;
                 else if(row==1)save.motion=!save.motion;
+                else if(row==2){save.hapticsOff=!save.hapticsOff;ComboHaptic();}
                 else save.chinese=!save.chinese;
                 Commit();dirty=true;
             },"setting-"+row);
         }
-        MenuButton(15,L("主题","Themes"),116,446,()=>{previewTheme=-1;Go("Themes");});
-        MenuButton(23,L("隐私政策","Privacy Policy"),244,446,()=>Go("Privacy"));
-        MenuButton(32,L("完成","Done"),180,502.5f,Back,true);
+        MenuButton(15,L("主题","Themes"),112.5f,464,()=>{previewTheme=-1;Go("Themes");});
+        MenuButton(23,L("隐私政策","Privacy Policy"),247.5f,464,()=>Go("Privacy"));
+        MenuButton(32,L("完成","Done"),180,535,Back,true);
     }
     void Privacy(){
         Pic("pearlWash"+Theme,layout.screen);

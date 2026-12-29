@@ -66,6 +66,20 @@ static class CampaignChecks {
         var flow=new RewardFlow();var video=new Video();int[] shards={3};
         var bonus=VideoPlacement.ExtraShards;
         bool Poll(float dt,SlotGame current,out VideoResult result)=>flow.Poll(dt,current,shards,0,out _,out result);
+        var timed=new Campaign().Deal(book,0,Seed);
+        timed.timeLimit=10;
+        var extend=VideoPlacement.ExtendTime;
+        Check(!flow.Begin(video,timed,extend),"no early time reward");
+        timed.duration=10.08f;
+        Check(flow.Begin(video,timed,extend),"time extension");
+        video.callback(VideoResult.Closed);
+        Check(Poll(1,timed,out var closed)&&closed==VideoResult.Closed&&timed.TimedOut,"no extension on close");
+        Check(flow.Begin(video,timed,extend),"retry time video");
+        video.callback(VideoResult.Earned);video.callback(VideoResult.Earned);
+        Check(Poll(1,timed,out var added)&&added==VideoResult.Earned&&!Poll(1,timed,out _)&&
+              Reload(timed).SecondsLeft==30&&!flow.Begin(video,timed,extend),"exactly 30 seconds once");
+        timed.Reset(book);
+        Check(timed.extraSeconds==0&&timed.SecondsLeft==10,"normal time on retry");
         Check(!flow.Begin(null,game,bonus),"no platform");
         Check(flow.Begin(video,game,bonus),"waiting");
         flow.Cancel();video.callback(VideoResult.Earned);

@@ -25,6 +25,17 @@ public partial class BloomGame {
         if(FirstVisit)BeginGuide();
         else OpenMap();
     }
+    static readonly string[] HelloZh={"太好了！\n你又来看我了~","我还在想，\n你怎么还没来呀？","嘿，来得正好！\n陪我玩一局吧。","这次换你带我，\n好不好呀？","刚想到你，\n你就出现了！"};
+    static readonly string[] HelloEn={"You came back!\nI missed you.","There you are!\nI was waiting.","Perfect timing!\nOne more game?","Your turn to\nshow me how!","I was just thinking\nabout you!"};
+    string WelcomeLine(){
+        int i=(Mathf.Max(1,save.luinVisits)-1)%HelloZh.Length;
+        return L(HelloZh[i],HelloEn[i]);
+    }
+    void RevisitLuin(){
+        if(moving)return;
+        save.luinVisits=save.luinVisits==int.MaxValue?1:save.luinVisits+1;
+        BeginGuide();
+    }
     void BeginGuide(bool resume=false){
         sheet="";galleryPose=missed=-1;guideHint=-10;
         if(!resume||save.lesson?.t?.Length!=10)save.lesson=Round.Tutorial();
@@ -132,7 +143,8 @@ public partial class BloomGame {
             }
             return;
         }
-        LuinSpeech(LuinMotion.Line(step,g.tray.Count!=0,save.chinese),finish);
+        bool welcome=!FirstVisit&&save.luinVisits>0&&step==0&&g.tray.Count==0;
+        LuinSpeech(welcome?WelcomeLine():LuinMotion.Line(step,g.tray.Count!=0,save.chinese),finish);
         if(finish){
             Btn(FirstVisit?L("进入花园","Enter the garden"):L("返回地图","Back to map"),
                 195,layout.Bottom-42,224,()=>LeaveGuide(true),true,49);

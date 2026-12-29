@@ -54,12 +54,11 @@ public partial class BloomGame {
         var r=layout.SpellButton;var center=r.center;
         bool ready=!play.cast;
         bool refill=!ready&&CanOffer(VideoPlacement.SkillRefill);
-        CompanionIcon(Partner,center.x,center.y,53,ready,refill);
+        CompanionIcon(Partner,center.x,center.y,51*layout.Unit,ready,refill);
         Zone(r,()=>{
             if(moving||sheet!=""||play.done)return;
             if(!play.cast)StartSpell(Partner,false);
-            else if(CanOffer(VideoPlacement.SkillRefill)){partnerPage=Partner;notice="";Overlay("refill");}
-            else Notice(L("本局已使用","Already used this round."));
+            else {partnerPage=Partner;notice="";Overlay("refill");}
         },"cast");
     }
     void ShowCompanions(){
@@ -81,15 +80,18 @@ public partial class BloomGame {
         var p=data.people[who];
         float u=layout.Unit;
         if(sheet=="refill"){
-            PearlMenu(22,L("补充技能","Refill skill"),403,()=>Overlay(""));
-            bool ready=CanOffer(VideoPlacement.SkillRefill);
-            int left=Math.Max(0,Math.Min(3-save.refills,8-save.rewards));
-            CompanionIcon(who,195,MenuY(305.5f),73*u);
-            Txt(p.name,Box(195,MenuY(373),251*u,37*u),23*u,PearlInk);
-            MenuText(ready?L("观看视频，补充 1 次技能","Watch a video for 1 cast"):L("视频暂不可用","Video unavailable"),414);
-            MenuButton(34,L("观看视频","Watch video"),180,465.5f,ready?(Action)(()=>Watch(VideoPlacement.SkillRefill)):null,true);
-            MenuButton(11,L("稍后再说","Later"),180,530.5f,()=>Overlay(""));
-            if(ready)Txt(L("今日剩余 "+left+" 次",left+" left today"),Box(195,MenuY(564),216*u,22*u),12*u,PearlDim,false);
+            save.Midnight();
+            bool limit=save.refills>=3||save.rewards>=8;
+            bool ready=!limit&&CanOffer(VideoPlacement.SkillRefill);
+            PearlMenu(22,L("补充技能","Refill skill"),limit?374:331,()=>Overlay(""));
+            CompanionIcon(who,195,MenuY(limit?317:343),76*u);
+            Txt(p.name,Box(195,MenuY(limit?384:410),251*u,37*u),23*u,PearlInk);
+            if(limit){
+                string line=who==9?L("今天先休息，明天再来吧！","Let’s rest. See you tomorrow!"):
+                    L("达到极限了，明天再来吧~","That’s all I can take…\nCome back for more tomorrow~");
+                Txt(line,Box(195,MenuY(434),289*u,57*u),16*u,PearlInk,false);
+            }
+            MenuButton(34,L("观看视频","Watch video"),180,limit?503:479,ready?(Action)(()=>Watch(VideoPlacement.SkillRefill)):null,true);
             return;
         }
         PearlMenu(29,L("同行花灵","Companions"),422,()=>Overlay(""));

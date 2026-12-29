@@ -7,7 +7,7 @@ namespace SatinBloom {
 public partial class BloomGame {
     static readonly string[] ChapterNames={"晨曦","月湖","珊瑚海岸","兰花群岛","金色时光","水晶谷","星陨","冬日玫瑰","云上宫殿","四季春","天鹅绒夜空","珍珠湾"};
     string ChapterName(int n)=>ChapterNames[n];
-    int Theme=>Mathf.Clamp(save.theme,0,3);
+    int Theme=>route=="Themes"&&tryTheme>=0?tryTheme:Mathf.Clamp(save.theme,0,3);
     static readonly int[] Faces={0xf2fcff,0xfff8f3,0xfff8e3,0xfdfaff};
     static readonly int[] Pales={0xd6edf6,0xffe4e2,0xece1bf,0xeee7fb};
     static readonly int[] Tints={0xdae0ff,0xffe8ab,0xd4e0ac,0xd7c9ee};
@@ -60,12 +60,32 @@ public partial class BloomGame {
         new[]{"Sea pearl","Cream candy","Meadow paper","Snow porcelain"}[k]);
     bool ThemeOwned(int k)=>k==0||(save.themeFlags&(1<<k))!=0;
     const int ThemePrice=30;
+    int tryTheme=-1;
+    void ChooseTheme(int i){
+        if(ThemeOwned(i)){save.theme=i;tryTheme=-1;Commit();}
+        else if(save.shards.Sum()<ThemePrice)Notice(L("碎片不足","Not enough shards"));
+        else previewTheme=i;
+        dirty=true;
+    }
     void Themes(){
-        Pic("pearlWash"+Theme,layout.screen);
         float u=layout.Unit,head=layout.Y(50.5f),left=layout.X(19);
-        // The title and the footer both allow returning to Settings.
-        Txt(L("主题工坊","Themes"),new Rect(left,head-26*u,201*u,33*u),24*u,PearlInk,true,TextAnchor.MiddleLeft);
-        Txt(L("收集碎片，解锁新主题","Collect shards to unlock"),new Rect(left,head+8*u,219*u,22*u),12*u,PearlDim,false,TextAnchor.MiddleLeft);
+        if(tryTheme>=0){
+            // Render the live home with a temporary palette. Do not allow
+            // the sample controls to start a game or change player data.
+            DrawMap();taps.Clear();
+            float y=layout.BarY;
+            Fill(Box(195,y,layout.content.width-36*u,75*u),PearlFace,26*u);
+            Btn("‹",layout.Left+53.5f*u,y,49*u,()=>{tryTheme=(tryTheme+3)%4;dirty=true;},false,48*u);
+            Btn("›",layout.Right-53.5f*u,y,49*u,()=>{tryTheme=(tryTheme+1)%4;dirty=true;},false,48*u);
+            string action=ThemeOwned(tryTheme)?(tryTheme==save.theme?L("使用中","Active"):L("使用","Apply")):L("30 兑换","Unlock · 30");
+            Txt(ThemeName(tryTheme),Box(195,y-19*u,178*u,29*u),17*u,PearlInk);
+            Btn(action,195,y+13*u,162*u,()=>ChooseTheme(tryTheme),true,36*u);
+            PearlButton(30,layout.Left+41*u,layout.MapRow(0),48*u,Back);
+            if(previewTheme>=0)ConfirmTheme();
+            return;
+        }
+        Pic("pearlWash"+Theme,layout.screen);
+        Txt(L("主题工坊","Themes"),new Rect(left,head-19*u,201*u,38*u),24*u,PearlInk,true,TextAnchor.MiddleLeft);
         Zone(new Rect(left,head-27*u,192*u,54*u),Back);
         float wallet=layout.X(341)-42*u;
         SoftControl(Box(wallet,head,84*u,42*u),18*u,PearlFace);
@@ -95,17 +115,15 @@ public partial class BloomGame {
                 IconSurface(Box(x,sy,side,side),n==4?accent:face);
                 Pearl(new[]{0,6,7,8,33}[n],Box(x,sy,side*.73f,side*.73f),k);
             }
-            Zone(r,()=>{
-                if(ThemeOwned(i)){save.theme=i;previewTheme=-1;Commit();dirty=true;}
-                else if(save.shards.Sum()<ThemePrice)Notice(L("碎片还不够","Collect more shards"));
-                else {previewTheme=i;dirty=true;}
-            });
+            Zone(r,()=>{tryTheme=i;dirty=true;},"theme-preview-"+i);
+            Zone(Box(tx,y,tw+6*u,47*u),()=>ChooseTheme(i),"theme-action-"+i);
         }
         float foot=layout.Y(720);
-        Txt(L("主题只改变界面外观，保留当前牌局。","Themes keep your game progress."),Box(195,foot,306*u,25*u),13*u,PearlDim,false);
         Pearl(30,Box(layout.X(31),foot,22*u,22*u));
         Zone(Box(layout.X(31),foot,50*u,46*u),Back);
-        if(previewTheme<0)return;
+        if(previewTheme>=0)ConfirmTheme();
+    }
+    void ConfirmTheme(){
         taps.Clear();DimBehind();Panel(Box(195,422,351,233));
         Label(ThemeName(previewTheme),362,23,PearlInk);
         Label(L("用 30 个角色碎片兑换此主题？","Use 30 character shards?"),412,15,PearlInk);
@@ -114,7 +132,7 @@ public partial class BloomGame {
             int k=previewTheme;previewTheme=-1;dirty=true;
             if(k<=0||ThemeOwned(k)||save.shards.Sum()<ThemePrice)return;
             for(int n=0;n<ThemePrice;n++)save.shards[Array.IndexOf(save.shards,save.shards.Max())]--;
-            save.themeFlags|=1<<k;save.theme=k;Commit();
+            save.themeFlags|=1<<k;save.theme=k;tryTheme=-1;Commit();
         },true);
     }
 }
